@@ -18,13 +18,28 @@ function poseSeated(n){
 }
 function restorePose(n){if(n.poseRest){for(const {b,q,p} of n.poseRest){b.quaternion.copy(q);b.position.copy(p)}n.poseRest=null}}
 
-function fixClothing(model){
- model.traverse(o=>{if(!o.isMesh)return;for(const m of (Array.isArray(o.material)?o.material:[o.material]).filter(Boolean)){
-  const name=(o.name+' '+m.name).toLowerCase(),garment=/cloth|shirt|trouser|pant|jacket|skirt|dress|jean|sweater|shoe|outfit|casual|top|bottom/.test(name);
-  if(garment){m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;if(!m.transparent||m.opacity>=.99&&!/hair|lash/.test(name)){m.transparent=false;m.depthWrite=true}m.roughness=.88;m.metalness=0;m.needsUpdate=true}
-  else if(/body|skin|torso/.test(name)&&!m.transparent){m.polygonOffset=true;m.polygonOffsetFactor=1;m.polygonOffsetUnits=1;m.needsUpdate=true}
- }});
+// Avatar Studio GLBs contain mutually exclusive outfit sets.
+export function selectInstructorOutfit(model){
+ const parts={formal:['Outfit_formal','Skin_formal'],original:['Outfit_original','Skin_original'],shirt:['Top_shirt','Skin_shirt','Trousers','Shoes'],tee:['Top_tee','Skin_tee','Trousers','Shoes']};
+ const all=new Set(Object.values(parts).flat()),meshes=[];
+ const part=o=>{for(let p=o;p&&p!==model;p=p.parent){const name=(p.name||'').replace(/_\d+$/,'');if(all.has(name))return name}return null};
+ model.traverse(o=>{if(o.isMesh)meshes.push({o,label:part(o)})});
+ const present=new Set(meshes.map(m=>m.label));const outfit=['formal','original','shirt','tee'].find(k=>parts[k].every(p=>present.has(p)))||['formal','original','shirt','tee'].find(k=>present.has(parts[k][0]));
+ if(!outfit)return null;
+ const show=new Set(parts[outfit]);
+ for(const {o,label} of meshes){if(label){o.visible=show.has(label);for(const m of (Array.isArray(o.material)?o.material:[o.material]).filter(Boolean)){m.transparent=false;m.depthWrite=true;m.opacity=1;m.polygonOffset=false;m.roughness=.86;m.metalness=0;m.needsUpdate=true}}if(o.visible)o.frustumCulled=false}
+ return outfit;
 }
+// Continuous weighted animation: waypoint arrival no longer restarts the walk cycle.
+function animateInstructorWalk(n,dt,speed){
+ const target=speed>.035&&n.walk?1:0;
+ n.walkBlend+=(target-n.walkBlend)*(1-Math.exp(-dt*8));
+ n.walkSpeed+=(speed-n.walkSpeed)*(1-Math.exp(-dt*7));
+ n.walk?.setEffectiveWeight(n.walkBlend).setEffectiveTimeScale(Math.max(.65,Math.min(1.35,n.walkSpeed/1.05)));
+ n.idle?.setEffectiveWeight(1-n.walkBlend);
+ n.moving=target===1;n.mixer.update(dt);
+}
+function restartInstructorLocomotion(n){n.mixer.stopAllAction();n.walkBlend=0;n.walkSpeed=0;n.moving=false;n.idle?.reset().setEffectiveWeight(1).play();n.walk?.reset().setEffectiveWeight(0).play()}
 // Collision against the actual swinging leaf, not just the closed doorway.
 export function interviewDoorClear(state,x,z,r=.30){
  for(const door of (state.level===1?state.upperDoors:state.interiorDoors)||[]){
@@ -92,11 +107,25 @@ export function makeInstructorWorld({scene,academy,loader,fit,walkable,stairs,al
  let dest;for(let i=0;i<n.info.targets.length;i++){let b=nearest(...n.info.targets[n.next++%n.info.targets.length]);if(b&&parents.has(key(...b))&&Math.hypot(b[0]-a[0],b[1]-a[1])>4){dest=b;break}}if(!dest)dest=q.reduce((best,p)=>Math.hypot(p[0]-a[0],p[1]-a[1])>Math.hypot(best[0]-a[0],best[1]-a[1])?p:best,a);let route=[];for(let p=dest;p;p=parents.get(key(...p)))route.push([p[0]*step,p[1]*step]);return route.reverse()}
  function label(info){let c=document.createElement('canvas');c.width=512;c.height=128;let x=c.getContext('2d');x.fillStyle='#142b30e8';x.fillRect(4,8,504,112);x.fillStyle='#6ef3da';x.font='bold 37px Arial';x.textAlign='center';x.fillText(info.name,256,53);x.fillStyle='#e2eeee';x.font='24px Arial';x.fillText(info.subject,256,90);let map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;let sprite=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:true,depthWrite:false,transparent:true}));sprite.position.y=2.02;sprite.scale.set(1.55,.39,1);return sprite}
  // Load one at a time to reduce memory/CPU spikes. No entry in the player catalogue.
- (async()=>{for(const info of instructors){if(disposed||!alive())return;try{const g=await loader.loadAsync('/avatar-models/'+info.model+'.glb');if(disposed||!alive()){dispose(g.scene);return}fixClothing(g.scene);let root=fit(g.scene),a=nearest(...info.start);if(!a){dispose(root);continue}root.position.set(a[0]*step,0,a[1]*step);root.add(label(info));scene.add(root);let mixer=new THREE.AnimationMixer(g.scene),idle=inPlaceClip(g.animations.find(c=>/idle|stand/i.test(c.name)),g.scene),walk=inPlaceClip(g.animations.find(c=>/walk/i.test(c.name)&&!/back|turn/i.test(c.name)),g.scene),sit=g.animations.find(c=>/sit.*idle|idle.*sit|seated|^sit$/i.test(c.name));let n={info,root,mixer,idle:idle&&mixer.clipAction(idle),walk:walk&&mixer.clipAction(walk),sit:sit&&mixer.clipAction(sit),route:[],next:0,pause:2,moving:false,level:0,travel:null,seated:false};n.idle?.play();items.push(n)}catch(e){console.warn('Instructor asset unavailable',info.id,e.message)}}})();
+ (async()=>{for(const info of instructors){if(disposed||!alive())return;try{const g=await loader.loadAsync('/avatar-models/'+info.model+'.glb');if(disposed||!alive()){dispose(g.scene);return}selectInstructorOutfit(g.scene);let root=fit(g.scene),a=nearest(...info.start);if(!a){dispose(root);continue}root.position.set(a[0]*step,0,a[1]*step);root.add(label(info));scene.add(root);let mixer=new THREE.AnimationMixer(g.scene),idle=inPlaceClip(g.animations.find(c=>/idle|stand/i.test(c.name)),g.scene),walk=inPlaceClip(g.animations.find(c=>/walk/i.test(c.name)&&!/back|turn/i.test(c.name)),g.scene),sit=g.animations.find(c=>/sit.*idle|idle.*sit|seated|^sit$/i.test(c.name));let n={info,root,mixer,idle:idle&&mixer.clipAction(idle),walk:walk&&mixer.clipAction(walk),sit:sit&&mixer.clipAction(sit),route:[],next:0,pause:2,moving:false,walkBlend:0,walkSpeed:0,level:0,travel:null,seated:false};restartInstructorLocomotion(n);items.push(n)}catch(e){console.warn('Instructor asset unavailable',info.id,e.message)}}})();
  function nearby(player){if(!player)return null;return items.filter(n=>n.level===academy.level&&!n.seated&&Math.hypot(n.root.position.x-player.x,n.root.position.z-player.z)<1.65).sort((a,b)=>a.root.position.distanceToSquared(player)-b.root.position.distanceToSquared(player))[0]||null}
- function update(dt,player,selected){for(const n of items){const p=n.root.position;let moving=false;if(n.travel){const t=n.travel;if(t.delay>0){t.delay-=dt;n.mixer.update(dt);continue}const res=stepInterviewRoute(n.root,t.route,dt,t.state,moveWalkable,advanceFloor,terrain,1.24,[player,...items.filter(b=>b!==n).map(b=>b.root.position)]);n.level=t.state.level;if(res.blocked||res.waiting)t.blocked+=dt;else t.blocked=0;if(t.blocked>18){t.failed=true;n.travel=null;}else if(res.done){n.travel=null;n.seated=true;n.seat=t.seat;n.seatApproach=t.approach;n.root.rotation.y=t.seat.yaw;n.root.position.set(t.seat.x,2.96,t.seat.z);n.mixer.stopAllAction();if(n.sit)n.sit.reset().play();else{poseSeated(n);}n.moving=false;t.done=true;}else moving=res.speed>.01;if(n.travel||n.seated){if(n.travel&&moving!==n.moving){n.moving=moving;n.mixer.stopAllAction();(moving?n.walk:n.idle)?.reset().play()}n.mixer.update(dt);continue}}if(n.seated){n.mixer.update(dt);continue}if(n.level===1){n.mixer.update(dt);continue}n.pause=Math.max(0,n.pause-dt);const close=academy.level===0&&player&&Math.hypot(p.x-player.x,p.z-player.z)<1.05;if(selected===n.info.id||close){if(player){let t=Math.atan2(player.x-p.x,player.z-p.z),d=Math.atan2(Math.sin(t-n.root.rotation.y),Math.cos(t-n.root.rotation.y));n.root.rotation.y+=d*Math.min(1,dt*5)}}else if(n.walk&&!n.pause){if(!n.route.length){n.route=path(n);n.pause=n.route.length<2?3:.12}else{const [x,z]=n.route[0],dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);if(d<.035){n.route.shift();if(!n.route.length)n.pause=2.3}else{const a=Math.min(.9*dt,d),nx=p.x+dx/d*a,nz=p.z+dz/d*a;if(safe(nx,nz)&&interviewPersonClear(p,nx,nz,[player,...items.filter(b=>b!==n).map(b=>b.root.position)])){p.x=nx;p.z=nz;moving=true;const t=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(t-n.root.rotation.y),Math.cos(t-n.root.rotation.y));n.root.rotation.y+=delta*Math.min(1,dt*9)}else{n.pause=1;n.route=[]}}}}
- if(moving!==n.moving){n.moving=moving;const next=moving?n.walk:n.idle,prev=moving?n.idle:n.walk;prev?.fadeOut(.2);next?.reset().fadeIn(.2).play()}n.mixer.update(dt)}}
- return {nearby,update,positions(){return items.map(n=>n.root.position)},get(id){return items.find(n=>n.info.id===id)},beginTravel(id,route,seat,approach){const n=items.find(n=>n.info.id===id);if(!n)return null;n.seated=false;const t={route,seat,approach,delay:.85,state:{...academy,level:n.level,stairTravel:false},blocked:0,done:false,failed:false};n.travel=t;return t},release(id){const n=items.find(n=>n.info.id===id);if(!n)return;if(n.seated){n.seated=false;restorePose(n);const ap=n.seatApproach||n.seat;n.root.position.set(ap.x,2.96,ap.z);n.mixer.stopAllAction();n.idle?.reset().play();}},cancelTravel(id){const n=items.find(n=>n.info.id===id);if(n){n.travel=null;n.route=[];n.pause=2}},dispose(){disposed=true;for(const n of items)n.mixer.stopAllAction();items.length=0}}
+ function update(dt,player,selected){for(const n of items){const p=n.root.position;let moving=false;if(n.travel){const t=n.travel;if(t.delay>0){t.delay-=dt;animateInstructorWalk(n,dt,0);continue}const res=stepInterviewRoute(n.root,t.route,dt,t.state,moveWalkable,advanceFloor,terrain,1.24,[player,...items.filter(b=>b!==n).map(b=>b.root.position)]);n.level=t.state.level;if(res.blocked||res.waiting)t.blocked+=dt;else t.blocked=0;if(t.blocked>18){t.failed=true;n.travel=null;}else if(res.done){n.travel=null;n.seated=true;n.seat=t.seat;n.seatApproach=t.approach;n.root.rotation.y=t.seat.yaw;n.root.position.set(t.seat.x,2.96,t.seat.z);n.mixer.stopAllAction();if(n.sit)n.sit.reset().play();else{poseSeated(n);}n.moving=false;t.done=true;}else moving=res.speed>.01;if(n.travel||n.seated){if(n.travel)animateInstructorWalk(n,dt,moving?res.speed:0);else n.mixer.update(dt);continue}}if(n.seated){n.mixer.update(dt);continue}if(n.level===1){animateInstructorWalk(n,dt,0);continue}n.pause=Math.max(0,n.pause-dt);const close=academy.level===0&&player&&Math.hypot(p.x-player.x,p.z-player.z)<1.05;if(selected===n.info.id||close){if(player){let t=Math.atan2(player.x-p.x,player.z-p.z),d=Math.atan2(Math.sin(t-n.root.rotation.y),Math.cos(t-n.root.rotation.y));n.root.rotation.y+=d*Math.min(1,dt*5)}}else if(n.walk&&!n.pause){
+ if(!n.route.length){n.route=path(n);if(!n.route.length)n.pause=2}
+ let remaining=.90*dt,travelled=0,fx=0,fz=0;
+ while(n.route.length&&remaining>1e-6){
+  const [x,z]=n.route[0],dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
+  if(d<1e-6){n.route.shift();continue}
+  const amount=Math.min(remaining,d),nx=p.x+dx/d*amount,nz=p.z+dz/d*amount;
+  if(!safe(nx,nz)||!interviewPersonClear(p,nx,nz,[player,...items.filter(b=>b!==n).map(b=>b.root.position)])){n.pause=.4;n.route=[];break}
+  fx+=nx-p.x;fz+=nz-p.z;p.x=amount===d?x:nx;p.z=amount===d?z:nz;remaining-=amount;travelled+=amount;
+  if(amount===d)n.route.shift();
+ }
+ if(travelled>0){const angle=Math.atan2(fx,fz),delta=Math.atan2(Math.sin(angle-n.root.rotation.y),Math.cos(angle-n.root.rotation.y));n.root.rotation.y+=delta*(1-Math.exp(-dt*9));moving=true}
+ if(!n.route.length&&travelled>0)n.pause=Math.max(n.pause,1.5);
+ }
+ animateInstructorWalk(n,dt,moving?.9:0)}}
+
+ return {nearby,update,positions(){return items.map(n=>n.root.position)},get(id){return items.find(n=>n.info.id===id)},beginTravel(id,route,seat,approach){const n=items.find(n=>n.info.id===id);if(!n)return null;n.seated=false;const t={route,seat,approach,delay:.85,state:{...academy,level:n.level,stairTravel:false},blocked:0,done:false,failed:false};n.travel=t;return t},release(id){const n=items.find(n=>n.info.id===id);if(!n)return;if(n.seated){n.seated=false;restorePose(n);const ap=n.seatApproach||n.seat;n.root.position.set(ap.x,2.96,ap.z);restartInstructorLocomotion(n);}},cancelTravel(id){const n=items.find(n=>n.info.id===id);if(n){n.travel=null;n.route=[];n.pause=2}},dispose(){disposed=true;for(const n of items)n.mixer.stopAllAction();items.length=0}}
 }
 // Render a small safe Markdown subset using DOM nodes only (no model-generated HTML).
 export function renderTeacherMarkdown(container,text){
