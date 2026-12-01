@@ -186,7 +186,7 @@ export function academyStairLevel(x,z,level){return level}
 // Static scene batching: preserve transforms and materials; never batch moving doors,
 // interactive displays, transparent glass or independently switchable fixtures.
 function batchGround(root,materials,doors,extraMaterials){
- const allowed=new Set([...Object.values(materials),...extraMaterials].filter(m=>!m.transparent));
+ const allowed=new Set([...Object.values(materials),...extraMaterials].filter(m=>!m.transparent&&(!m.isMeshBasicMaterial||root.name==='Reference video details')));
  const dynamic=new Set(doors.map(d=>d.leaf));const buckets=new Map(),origin=new T.Matrix4(),m=new T.Matrix4(),scale=new T.Matrix4(),pt=new T.Vector3();
  const shared={box:new T.BoxGeometry(1,1,1),cylinder:new T.CylinderGeometry(1,1,1,12),sphere:new T.SphereGeometry(1,6,4)};
  root.updateWorldMatrix(true,true);origin.copy(root.matrixWorld).invert();
@@ -385,8 +385,8 @@ const upperLayout=(function(){
  for(let [i,x] of [488,602,718,834].entries()){D(x,246,40,194);for(let [j,z] of [180,245,310].entries())for(let side of [-1,1]){C(x+side*35,z,-side*Math.PI/2);if((i+j+(side>0?1:0))%3===0)L(x+side*10,z,-side*Math.PI/2);else P(x+side*9,z,-side*Math.PI/2)}}
  B(543,86,554,104,1.425,2.85,'ivory',true);B(768,86,779,104,1.425,2.85,'ivory',true);
  // Window-side workbench, no overlap with the four existing islands.
- D(468,104,124,24);for(let x of [432,468,504]){C(x,133,Math.PI);P(x,104,Math.PI)}
- for(let [x,z] of [[850,115],[878,105],[896,132],[428,478]]){items.push({type:'pouf',x:X(x),z:Z(z)});solids.push({x:X(x),z:Z(z),w:.78,d:.78})}
+ D(478.5,104,125,24);for(let x of [435,479,519]){C(x,133,Math.PI);P(x,104,Math.PI)}
+ for(let [x,z] of [[850,115],[858,97],[858,140],[428,478]]){items.push({type:'pouf',x:X(x),z:Z(z)});solids.push({x:X(x),z:Z(z),w:.78,d:.78})}
  D(377,458,58,18);C(377,435,0);P(377,456,0);C(377,482,Math.PI);B(326,439,351,470,1.425,2.85,'charcoal',true);items.push({type:'whiteShelf',x:X(320),z:Z(483),w:.70,d:.42,rot:Math.PI,wood:true});solids.push({x:X(320),z:Z(483),w:.70,d:.42});
  D(574,458,162,28,'wood');for(let x of [517,555,593,631]){C(x,431,0);C(x,485,Math.PI)}
  // Shift chairs off the door axis; leave a continuous entrance aisle.
@@ -394,8 +394,8 @@ const upperLayout=(function(){
  for(let x of [1018,1130]){D(x,450,30,55,'wood');for(let z of [436,464]){C(x-30,z,Math.PI/2);C(x+30,z,-Math.PI/2)}}
  // Reference corrections: east wall storage and library; lounge by window; wash counter.
  const fixture=(type,px,pz,w,d,rot=0)=>{items.push({type,x:X(px),z:Z(pz),w:M(w),d:M(d),rot});const side=Math.abs(Math.sin(rot))>.5;solids.push({x:X(px),z:Z(pz),w:M(side?d:w),d:M(side?w:d)})};
- fixture('officeStorage',907,300,108,16,-Math.PI/2);
- fixture('referenceLibrary',907,198,90,16,-Math.PI/2);
+ fixture('officeStorage',905,300,108,16,-Math.PI/2);
+ fixture('referenceLibrary',905,198,90,16,-Math.PI/2);
  fixture('referenceSofa',895,115,38,18,-Math.PI/2);
  fixture('washCounter',655,103,36,22,0);
  for(let a of areas){let x=(a.x0+a.x1)/2,z=(a.z0+a.z1)/2;items.push({type:'light',x,y:2.72,z,kind:'rect'})}
