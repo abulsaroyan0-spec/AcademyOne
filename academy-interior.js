@@ -186,7 +186,7 @@ export function academyStairLevel(x,z,level){return level}
 // Static scene batching: preserve transforms and materials; never batch moving doors,
 // interactive displays, transparent glass or independently switchable fixtures.
 function batchGround(root,materials,doors,extraMaterials){
- const allowed=new Set([...Object.values(materials),...extraMaterials].filter(m=>!m.transparent&&!m.isMeshBasicMaterial));
+ const allowed=new Set([...Object.values(materials),...extraMaterials].filter(m=>!m.transparent));
  const dynamic=new Set(doors.map(d=>d.leaf));const buckets=new Map(),origin=new T.Matrix4(),m=new T.Matrix4(),scale=new T.Matrix4(),pt=new T.Vector3();
  const shared={box:new T.BoxGeometry(1,1,1),cylinder:new T.CylinderGeometry(1,1,1,12),sphere:new T.SphereGeometry(1,6,4)};
  root.updateWorldMatrix(true,true);origin.copy(root.matrixWorld).invert();
@@ -367,28 +367,37 @@ const upperLayout=(function(){
  const doorAt=(x,z,rot,t)=>door(X(x),Z(z),rot,t,'glass');
  const board=(x,z,w,rot)=>items.push({type:'board',x:X(x),z:Z(z),w:M(w),rot});
  const windows=(l,r,z)=>{W(l,z,r,z);for(let x=l+30;x<r-10;x+=60)win(X(x),Z(z+2),M(Math.min(58,r-x+28)))};
- R(74,86,409,359,'Լսարան 1');R(47,501,305,859,'Լսարան 2');R(409,86,916,415,'Բաց աշխատանքային տարածք');R(194,359,409,415,'Ձախ միջանցք');R(194,415,305,501,'Ձախ անցուղի');R(305,415,448,501,'Փոքր գրասենյակ');R(448,415,700,501,'Մեծ հանդիպումների սենյակ');R(700,415,874,501,'Փոքր հանդիպումների սենյակ');R(874,415,916,501,'Աստիճանների հարթակ');R(916,86,1232,375,'Լսարան 3');R(916,375,1232,501,'Համագործակցության գոտի');R(1232,86,1610,501,'Մեծ լսարան');
- windows(74,1610,86);W(74,86,74,359);G(74,359,365,359);doorAt(387,359,0,'Լսարան 1');W(409,86,409,359);
+ R(74,86,409,359,'Լսարան 1');R(47,501,305,859,'Լսարան 2');R(409,86,916,415,'Բաց աշխատանքային տարածք');R(194,359,409,415,'Ձախ միջանցք');R(194,415,305,501,'Ձախ անցուղի');R(305,415,448,501,'Փոքր գրասենյակ');R(448,415,700,501,'Մեծ հանդիպումների սենյակ');R(700,415,874,501,'Փոքր հանդիպումների սենյակ');R(874,415,916,501,'Աստիճանների հարթակ');R(916,86,1232,375,'Լսարան 3');R(916,375,1232,501,'Համագործակցության գոտի');R(1232,86,1586,501,'Մեծ լսարան');
+ windows(74,1586,86);W(74,86,74,359);G(74,359,365,359);doorAt(387,359,0,'Լսարան 1');W(409,86,409,359);
  W(194,359,194,501);G(47,501,256,501);doorAt(278,501,0,'Լսարան 2');W(300,501,305,501);W(47,501,47,859);W(47,859,305,859);W(305,501,305,859);
- W(1610,86,1610,501);W(1232,501,1610,501);W(916,86,916,375);G(916,375,1176,375);doorAt(1192,375,0,'Լսարան 3');G(1208,375,1232,375);W(1232,86,1232,415);doorAt(1232,438,Math.PI/2,'Մեծ լսարան');W(1232,460,1232,501);
+ W(1586,86,1586,501);W(1232,501,1586,501);W(916,86,916,375);G(916,375,1176,375);doorAt(1192,375,0,'Լսարան 3');G(1208,375,1232,375);W(1232,86,1232,415);doorAt(1232,438,Math.PI/2,'Մեծ լսարան');W(1232,460,1232,501);
  W(305,415,305,501);G(305,501,448,501);G(448,501,700,501);G(700,501,874,501);W(448,415,448,501);W(700,415,700,501);G(874,415,874,501);
  G(305,415,393,415);doorAt(414,415,0,'Գրասենյակ');G(435,415,448,415);G(448,415,646,415);doorAt(667,415,0,'Հանդիպումների սենյակ');G(688,415,700,415);G(700,415,718,415);doorAt(739,415,0,'Փոքր հանդիպումների սենյակ');G(760,415,874,415);
  // Low railing at the edge of the mezzanine.
  B(916,499,1232,501,.55,1.10,'glass',true);B(916,499,1232,502,1.12,.055,'black');
  const stair={x:0,z0:0,z1:7.36,w:1.79,rise:2.96};
- board(405,225,155,-Math.PI/2);board(1228,225,155,-Math.PI/2);board(176,855,170,Math.PI);board(1421,497,220,Math.PI);
+ board(405,225,155,-Math.PI/2);board(412,245,132,Math.PI/2);board(1228,225,155,-Math.PI/2);board(176,855,170,Math.PI);board(1409,497,220,Math.PI);
  for(let x of [146,235,324])for(let z of [143,218,293]){D(x,z,20,50);C(x-27,z,Math.PI/2)}
  for(let x of [975,1065,1155])for(let z of [145,220,295]){D(x,z,20,50);C(x-27,z,Math.PI/2)}
  for(let z of [575,655,735,805])for(let x of [101,176,251]){D(x,z,52,19);C(x,z-25,0)}
  // Far right: three rows, touching middle pair of desks.
- for(let z of [180,282,384])for(let [x,w] of [[1283,52],[1385,78],[1463,78],[1560,52]]){D(x,z,w,22);C(x,z-27,0)}
+ for(let z of [180,282,384]){for(let [x,w] of [[1283,52],[1373,66],[1439,66],[1536,52]])D(x,z,w,22);for(let x of [1283,1360,1406,1452,1536])C(x,z-27,0)}
  for(let [i,x] of [488,602,718,834].entries()){D(x,246,40,194);for(let [j,z] of [180,245,310].entries())for(let side of [-1,1]){C(x+side*35,z,-side*Math.PI/2);if((i+j+(side>0?1:0))%3===0)L(x+side*10,z,-side*Math.PI/2);else P(x+side*9,z,-side*Math.PI/2)}}
+ B(543,86,554,104,1.425,2.85,'ivory',true);B(768,86,779,104,1.425,2.85,'ivory',true);
+ // Window-side workbench, no overlap with the four existing islands.
+ D(468,104,124,24);for(let x of [432,468,504]){C(x,133,Math.PI);P(x,104,Math.PI)}
  for(let [x,z] of [[850,115],[878,105],[896,132],[428,478]]){items.push({type:'pouf',x:X(x),z:Z(z)});solids.push({x:X(x),z:Z(z),w:.78,d:.78})}
  D(377,458,58,18);C(377,435,0);P(377,456,0);C(377,482,Math.PI);B(326,439,351,470,1.425,2.85,'charcoal',true);items.push({type:'whiteShelf',x:X(320),z:Z(483),w:.70,d:.42,rot:Math.PI,wood:true});solids.push({x:X(320),z:Z(483),w:.70,d:.42});
  D(574,458,162,28,'wood');for(let x of [517,555,593,631]){C(x,431,0);C(x,485,Math.PI)}
  // Shift chairs off the door axis; leave a continuous entrance aisle.
  D(797,458,88,24);for(let x of [766,797,828]){C(x,431,0);C(x,485,Math.PI)}
  for(let x of [1018,1130]){D(x,450,30,55,'wood');for(let z of [436,464]){C(x-30,z,Math.PI/2);C(x+30,z,-Math.PI/2)}}
+ // Reference corrections: east wall storage and library; lounge by window; wash counter.
+ const fixture=(type,px,pz,w,d,rot=0)=>{items.push({type,x:X(px),z:Z(pz),w:M(w),d:M(d),rot});const side=Math.abs(Math.sin(rot))>.5;solids.push({x:X(px),z:Z(pz),w:M(side?d:w),d:M(side?w:d)})};
+ fixture('officeStorage',907,300,108,16,-Math.PI/2);
+ fixture('referenceLibrary',907,198,90,16,-Math.PI/2);
+ fixture('referenceSofa',895,115,38,18,-Math.PI/2);
+ fixture('washCounter',655,103,36,22,0);
  for(let a of areas){let x=(a.x0+a.x1)/2,z=(a.z0+a.z1)/2;items.push({type:'light',x,y:2.72,z,kind:'rect'})}
  return {items,solids,areas,names,stair,checkpoints:[["Աստիճանների հարթակ",0,-4.65],["Լսարան 1",-26.7,-11.549999999999999],["Լսարան 2",-29.849999999999998,7.5],["Բաց աշխատանքային տարածք",-9.6,-10.5],["Ձախ միջանցք",-24.599999999999998,-4.8],["Ձախ անցուղի",-26.7,-1.7999999999999998],["Փոքր գրասենյակ",-22.05,-1.2],["Մեծ հանդիպումների սենյակ",-10.35,-0.8999999999999999],["Փոքր հանդիպումների սենյակ",-5.85,-1.05],["Լսարան 3",7.949999999999999,-11.25],["Համագործակցության գոտի",7.6499999999999995,-2.6999999999999997],["Մեծ լսարան",22.05,-8.4],["Աստիճաններ",0,3.75]]};
 
@@ -408,6 +417,31 @@ function cylinder(x,y,z,r,h,c,g=scene){let o=new T.Mesh(new T.CylinderGeometry(r
 for(const a of data.items){const {x,y,z,w,h,d,c,rot=0}=a;
  if(a.type==='floor'){const map=tile(a.kind);map.repeat.set(w/.8,d/.8);const o=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({map,roughness:.66}));o.rotation.x=-Math.PI/2;o.position.set(x,0,z);scene.add(o);cube(x,-.07,z,w,.13,d,'ivory')}
  if(a.type==='box'){const o=cube(x,y,z,w,h,d,c);if(a.ceiling)roof.push(o)}
+ if(a.type==='officeStorage'||a.type==='referenceLibrary'||a.type==='referenceSofa'||a.type==='washCounter'){
+  const g=group(x,z,rot),b=(xx,yy,zz,ww,hh,dd,cc)=>cube(xx,yy,zz,ww,hh,dd,cc,g);
+  if(a.type==='officeStorage'){
+   const H=2.12,base=.67; b(0,H/2,-d/2+.025,w,H,.05,'white');
+   for(let xx of [-w/2+.025,-w*.21,w/2-.025])b(xx,H/2,0,.05,H,d,'white');
+   for(let yy of [.07,base,1.05,1.42,1.78,H])b(0,yy,0,w,.045,d,'white');
+   for(let k=0;k<4;k++){let ww=w/4-.025,xx=-w/2+(k+.5)*w/4;b(xx,.35,d/2-.018,ww,.60,.04,'white');b(xx+ww*.32,.38,d/2+.022,.025,.15,.035,'black')}
+   for(let j=0;j<4;j++){let yy=base+.024+j*.37;for(let k=0;k<8;k++){let xx=-w/2+.18+k*(w-.36)/7;if((j+k)%3===0){for(let n=0;n<5;n++)b(xx,yy+.012+n*.013,0,.23,.010,.29,'white');b(xx+.09,yy+.09,.08,.12,.019,.015,'blue')}else if((j+k)%3===1){b(xx,yy+.10,0,.15,.20,.25,['blue','charcoal','wood'][k%3]);b(xx,yy+.10,.133,.07,.04,.006,'white')}else{b(xx,yy+.065,0,.24,.13,.23,'concrete');b(xx,yy+.14,.01,.25,.025,.24,'black')}}}
+  }
+  if(a.type==='referenceLibrary'){
+   const H=1.35;for(let xx of [-w/2+.025,w/2-.025])b(xx,H/2,0,.045,H,d,'black');
+   for(let j=0;j<4;j++){let yy=.09+j*.31;b(0,yy,0,w,.04,d,'wood');for(let k=0;k<Math.floor((w-.18)/.087);k++){let hh=.15+(k%5)*.026,xx=-w/2+.10+k*.087,cc=['black','blue','pink','white','green','wood','charcoal'][((k*7+j*3)+k%4)%7];b(xx,yy+.021+hh/2,0,.075,hh,.22,cc);b(xx,yy+.05,.114,.052,.012,.005,'ivory')}}
+   b(0,H,0,w,.05,d,'wood');for(let k=0;k<3;k++)b(-w*.24, H+.04+k*.033,0,.30,.027,.23,k%2?'wood':'white');for(let xx of [0,w*.33]){cylinder(xx,H+.11,0,.12,.20,'charcoal',g);for(let k=0;k<7;k++){let a=k*2.399,l=b(xx+Math.sin(a)*.09,H+.30+(k%3)*.04,Math.cos(a)*.08,.065,.23,.04,'green');l.rotation.z=Math.sin(a)*.7;l.rotation.x=Math.cos(a)*.6}}
+  }
+  if(a.type==='referenceSofa'){
+   b(0,.24,0,w,.40,d,'acoustic');b(0,.49,.04,w-.20,.14,d-.16,'ivory');b(0,.75,-d/2+.09,w,.52,.18,'acoustic');
+   for(let xx of [-w/2+.09,w/2-.09])b(xx,.60,0,.18,.32,d,'acoustic');for(let xx of [-w*.23,w*.23]){let p=b(xx,.65,-.16,.30,.30,.13,'yellow');p.rotation.z=xx<0?.16:-.16}
+  }
+  if(a.type==='washCounter'){
+   b(0,.44,0,w,.86,d,'charcoal');b(0,.90,0,w,.06,d,'black');b(0,1.42,-d/2+.03,w,1.05,.06,'olive');
+   for(let xx of [-w*.32,0,w*.32]){b(xx,.43,d/2+.01,w/3-.025,.78,.035,'concrete');b(xx,.70,d/2+.035,.15,.025,.035,'black')}
+   b(-w*.24,.94,0,w*.41,.025,.48,'black');b(-w*.24,.952,0,w*.33,.012,.37,'charcoal');b(-w*.24,1.06,-.25,.035,.22,.035,'concrete');b(-w*.24,1.17,-.16,.035,.035,.20,'concrete');
+   cylinder(w*.29,1.04,0,.11,.23,'black',g);b(w*.29+.12,1.04,0,.055,.14,.10,'concrete');cylinder(-w*.44,1.01,-.14,.032,.15,'green',g);b(-w*.44,1.10,-.14,.07,.02,.03,'white');b(0,1.65,-d/2+.085,.27,.29,.12,'concrete');
+  }
+ }
  if(a.type==='whiteShelf')addCampusFixtures(a,group(x,z,rot),cube,plaque);
  if(a.type==='sign'){let o=plaque(a.t,w,h,a.c);o.position.set(x,y,z);o.rotation.y=rot;scene.add(o)}
  if(a.type==='light'){const o=cube(x,y,z,a.kind==='rect'?2.3:.16,.035,a.kind==='rect'?1.1:.16,'warm');roof.push(o);const l=new T.PointLight(0xfff0d9,4.5,8,1.8);l.position.set(x,y-.13,z);scene.add(l);}
@@ -668,7 +702,7 @@ function buildKitchen(parent,colliders,seats){
     const angle=(a.rot||0)+(upper?Math.PI:0);
     let g=sub(a.x+ox,oy,a.z+oz,angle);
     const mx=a.x+Math.cos(angle)*.23+Math.sin(angle)*.10,mz=a.z-Math.sin(angle)*.23+Math.cos(angle)*.10;
-    if(Math.abs(mx-table.x)<table.w/2-.04&&Math.abs(mz-table.z)<table.d/2-.04){mouse(g,.23,.783,.10)}
+    // Mouse pads and mice are added once in the desktop accessory pass below.
     const dx=Math.cos(angle)*.36,dz=-Math.sin(angle)*.36;
     if(!upper&&i%3===0&&Math.abs(a.x+dx-table.x)<table.w/2-.10&&Math.abs(a.z+dz-table.z)<table.d/2-.10){b(g,'black',.14,.31,.25,.36,.938,-.07);b(g,'grey',.08,.018,.009,.36,1.04,.059)}
    }
@@ -767,10 +801,8 @@ function buildKitchen(parent,colliders,seats){
    for(let j=0;j<4;j++){let y=.10+j*(h-.16)/4;b(g,c,w,.045,depth,0,y,0);for(let i=0;i<Math.floor((w-.10)/.10);i++){let hh=.15+(i%4)*.035;b(g,colours[(i+j*2)%colours.length],.064,hh,.19,-w/2+.10+i*.10,y+.023+hh/2,.015)}}
    b(g,c,w,.045,depth,0,h,0);
   };
-  upperProp([[430,115],[430,165],[430,310],[430,335]],.54,1.65,g=>{g.rotation.y=Math.PI/2;shelves(g,1.65,1.25,.54);planter(g,-.48,1.28,0,.13,.37);paper(g,.42,1.28,0,4)});
-  upperProp([[430,205],[430,260],[430,305],[906,195],[906,245],[906,305],[902,360]],.55,1.25,g=>{g.rotation.y=-Math.PI/2;shelves(g,1.25,1.9,.55,true);b(g,'white',1.23,.61,.04,0,.31,.30);for(let x of [-.28,.28])b(g,'black',.024,.13,.035,x,.35,.33)});
   upperProp([[540,117],[650,117],[770,117]],.55,.55,g=>{b(g,'white',.55,.68,.55,0,.34,0);for(let i=0;i<3;i++){b(g,'grey',.50,.012,.015,0,.22+i*.20,.284);cy(g,'black',.014,.025,0,.13+i*.20,.29)}printer(g,0,.68,0)});
-  upperProp([[425,390],[420,365],[430,325],[540,115],[650,115],[770,115]],.45,.90,g=>{g.rotation.y=Math.PI/2;for(let side of [-1,1])b(g,'wood',.07,1.82,.08,side*.38,.91,-.18);for(let j=0;j<3;j++){let y=.40+j*.56;b(g,'wood',.90,.075,.09,0,y,-.18);for(let x of [-.29,0,.29])b(g,'wood',.09,.065,.23,x,y,.0);if(j<2)bag(g,j===0?-.23:.21,y-.31,.09)}});
+
   for(const points of [[[545,117],[655,117],[770,117]],[[900,158],[901,282],[900,340]],[[430,128],[430,185],[430,335]]])upperProp(points,.44,.44,g=>{planter(g,0,0,0,.20,.76)});
 
   // Restore visible vintage display components on the existing marble enclosure.
