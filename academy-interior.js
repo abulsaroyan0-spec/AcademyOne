@@ -385,7 +385,7 @@ const upperLayout=(function(){
  for(let [i,x] of [488,602,718,834].entries()){D(x,246,40,194);for(let [j,z] of [180,245,310].entries())for(let side of [-1,1]){C(x+side*35,z,-side*Math.PI/2);if((i+j+(side>0?1:0))%3===0)L(x+side*10,z,-side*Math.PI/2);else P(x+side*9,z,-side*Math.PI/2)}}
  B(543,86,554,104,1.425,2.85,'ivory',true);B(768,86,779,104,1.425,2.85,'ivory',true);
  // Window-side workbench, no overlap with the four existing islands.
- D(478.5,104,125,24);for(let x of [435,479,519]){C(x,133,Math.PI);P(x,104,Math.PI)}
+ D(661,99,208,18);for(let x of [579,620,661,702,743]){C(x,125,Math.PI);P(x,99,Math.PI)}
  for(let [x,z] of [[850,115],[858,97],[858,140],[428,478]]){items.push({type:'pouf',x:X(x),z:Z(z)});solids.push({x:X(x),z:Z(z),w:.78,d:.78})}
  D(377,458,58,18);C(377,435,0);P(377,456,0);C(377,482,Math.PI);B(326,439,351,470,1.425,2.85,'charcoal',true);items.push({type:'whiteShelf',x:X(320),z:Z(483),w:.70,d:.42,rot:Math.PI,wood:true});solids.push({x:X(320),z:Z(483),w:.70,d:.42});
  D(574,458,162,28,'wood');for(let x of [517,555,593,631]){C(x,431,0);C(x,485,Math.PI)}
@@ -397,7 +397,7 @@ const upperLayout=(function(){
  fixture('officeStorage',905,300,108,16,-Math.PI/2);
  fixture('referenceLibrary',905,198,90,16,-Math.PI/2);
  fixture('referenceSofa',895,115,38,18,-Math.PI/2);
- fixture('washCounter',655,103,36,22,0);
+ fixture('washCounter',428,112,32,18,Math.PI/2);
  for(let a of areas){let x=(a.x0+a.x1)/2,z=(a.z0+a.z1)/2;items.push({type:'light',x,y:2.72,z,kind:'rect'})}
  return {items,solids,areas,names,stair,checkpoints:[["Աստիճանների հարթակ",0,-4.65],["Լսարան 1",-26.7,-11.549999999999999],["Լսարան 2",-29.849999999999998,7.5],["Բաց աշխատանքային տարածք",-9.6,-10.5],["Ձախ միջանցք",-24.599999999999998,-4.8],["Ձախ անցուղի",-26.7,-1.7999999999999998],["Փոքր գրասենյակ",-22.05,-1.2],["Մեծ հանդիպումների սենյակ",-10.35,-0.8999999999999999],["Փոքր հանդիպումների սենյակ",-5.85,-1.05],["Լսարան 3",7.949999999999999,-11.25],["Համագործակցության գոտի",7.6499999999999995,-2.6999999999999997],["Մեծ լսարան",22.05,-8.4],["Աստիճաններ",0,3.75]]};
 
@@ -459,6 +459,7 @@ for(const a of data.items){const {x,y,z,w,h,d,c,rot=0}=a;
  const upperAreas=data.areas.map(a=>({...a,x0:a.x0+STAIR_X,x1:a.x1+STAIR_X,z0:a.z0+STAIR_TOP,z1:a.z1+STAIR_TOP}));
  const upperSeats=[];
  for(const a of data.items){
+  if(a.type==='referenceSofa'){const yaw=a.rot||0,dx=Math.sin(yaw),dz=Math.cos(yaw);for(const offset of [-a.w*.23,a.w*.23]){const x=a.x+STAIR_X+Math.cos(yaw)*offset+dx*.05,z=a.z+STAIR_TOP-Math.sin(yaw)*offset+dz*.05;upperSeats.push({kind:'sofa',x,z,height:.56,yaw,computer:null,approaches:[{x:x+dx*.85,z:z+dz*.85}]})}continue}
   if(a.type!=='chair'&&a.type!=='pouf')continue;
   const x=a.x+STAIR_X,z=a.z+STAIR_TOP,yaw=a.rot||0,dx=Math.sin(yaw),dz=Math.cos(yaw),reach=.72;
   const computer=a.type==='chair'?computers.filter(p=>Math.hypot(p.x-a.x,p.z-a.z)<1.6&&(p.x-a.x)*dx+(p.z-a.z)*dz>.12).sort((p,q)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(q.x-a.x,q.z-a.z))[0]||null:null;
@@ -801,6 +802,7 @@ function buildKitchen(parent,colliders,seats){
    for(let j=0;j<4;j++){let y=.10+j*(h-.16)/4;b(g,c,w,.045,depth,0,y,0);for(let i=0;i<Math.floor((w-.10)/.10);i++){let hh=.15+(i%4)*.035;b(g,colours[(i+j*2)%colours.length],.064,hh,.19,-w/2+.10+i*.10,y+.023+hh/2,.015)}}
    b(g,c,w,.045,depth,0,h,0);
   };
+  upperProp([[430,115],[430,165],[430,310],[430,335]],.54,1.65,g=>{g.rotation.y=Math.PI/2;shelves(g,1.65,1.25,.54);planter(g,-.48,1.28,0,.13,.37);paper(g,.42,1.28,0,4)});
   upperProp([[540,117],[650,117],[770,117]],.55,.55,g=>{b(g,'white',.55,.68,.55,0,.34,0);for(let i=0;i<3;i++){b(g,'grey',.50,.012,.015,0,.22+i*.20,.284);cy(g,'black',.014,.025,0,.13+i*.20,.29)}printer(g,0,.68,0)});
 
   for(const points of [[[545,117],[655,117],[770,117]],[[900,158],[901,282],[900,340]],[[430,128],[430,185],[430,335]]])upperProp(points,.44,.44,g=>{planter(g,0,0,0,.20,.76)});
@@ -983,7 +985,26 @@ export function academyWalkable(state,x,z,r=.27){
 }
 
 // Choose reachable seat approaches only; never walk through a different obstacle to reach one.
-export function nearestAcademySeat(state,x,z,maxDistance=1.55){let best=null;for(const seat of (state.level===1?state.upperSeats:state.seats)||[]){for(const a of seat.approaches){let distance=Math.hypot(x-a.x,z-a.z);if(distance>maxDistance||best&&distance>=best.distance||!academyWalkable(state,a.x,a.z))continue;let clear=true;for(let i=1;i<=12;i++){let t=i/12;if(!academyWalkable(state,x+(a.x-x)*t,z+(a.z-z)*t)){clear=false;break}}if(clear)best={seat,approach:a,distance}}}return best}
+export function seatApproachClear(state,seat,a,x,z){
+ if(!academyWalkable(state,a.x,a.z))return false;
+ const dx=a.x-seat.x,dz=a.z-seat.z,dist=Math.hypot(dx,dz);
+ if(dist<.30)return false;
+ // During sit/stand, ignore only the seat's own footprint (not the surrounding desk, wall or chair).
+ const cs=state.level===1?state.upperColliders:state.colliders;
+ const own=c=>c.r!==undefined?Math.hypot(c.x-seat.x,c.z-seat.z)<=c.r+.08:Math.abs(c.x-seat.x)<=c.w/2+.08&&Math.abs(c.z-seat.z)<=c.d/2+.08;
+ const other=(cs||[]).filter(c=>!own(c)&&Math.abs(c.x-seat.x)<(c.r??c.w/2)+dist+.2&&Math.abs(c.z-seat.z)<(c.r??c.d/2)+dist+.2);
+ for(let f=.12;f<=1;f+=.12){const px=seat.x+dx*f,pz=seat.z+dz*f;if(other.some(c=>c.r!==undefined?Math.hypot(c.x-px,c.z-pz)<c.r+.16:Math.abs(c.x-px)<c.w/2+.16&&Math.abs(c.z-pz)<c.d/2+.16))return false}
+ let px=x,pz=z;const n=Math.max(1,Math.ceil(Math.hypot(x-a.x,z-a.z)/.08));for(let i=1;i<=n;i++){let f=i/n,nx=x+(a.x-x)*f,nz=z+(a.z-z)*f;if(!academyMoveWalkable(state,nx,nz,px,pz))return false;px=nx;pz=nz}return true;
+}
+export function nearestAcademySeat(state,x,z,maxDistance=1.55){
+ let best=null;
+ for(const seat of (state.level===1?state.upperSeats:state.seats)||[]){
+  if(Math.hypot(x-seat.x,z-seat.z)>maxDistance+1.2)continue;
+  const candidates=[...seat.approaches];
+  if(seat.kind==='chair'||seat.kind==='pouf'){let dx=Math.sin(seat.yaw),dz=Math.cos(seat.yaw);for(const r of [.62,.90,1.02])for(const [ax,az] of [[-dx,-dz],[dz,-dx],[-dz,dx]])candidates.push({x:seat.x+ax*r,z:seat.z+az*r})}
+  for(const a of candidates){let distance=Math.hypot(x-a.x,z-a.z);if(distance>maxDistance||best&&distance>=best.distance||!seatApproachClear(state,seat,a,x,z))continue;best={seat,approach:a,distance}}
+ }return best
+}
 
 export function nearbyLightSwitch(state,x,z,max=1.30){if(state.level===1)return null;let found=null,d=max;for(const c of state.circuits||[]){const n=Math.hypot(x-c.approachX,z-c.z);if(n<d&&academyWalkable(state,c.approachX,c.z)){let clear=true;for(let k=1;k<=10;k++){const t=k/10;if(!academyWalkable(state,x+(c.approachX-x)*t,z+(c.z-z)*t)){clear=false;break}}if(clear){d=n;found=c}}}return found}
 export function setLightCircuit(c,on){c.on=!!on;for(const a of c.lights)a.light.intensity=a.intensity*(c.on?1:0);for(const a of c.fixtures)a.material.color.copy(a.color).multiplyScalar(c.on?1:.035);c.rocker.rotation.x=c.on?-.15:.15;c.indicator.material.color.setHex(c.on?0x77e6b2:0x682e27)}
