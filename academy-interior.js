@@ -387,10 +387,10 @@ const upperLayout=(function(){
  // Window-side workbench, no overlap with the four existing islands.
  D(661,99,208,18);for(let x of [579,620,661,702,743]){C(x,125,Math.PI);P(x,99,Math.PI)}
  for(let [x,z] of [[850,115],[858,97],[858,140],[428,478]]){items.push({type:'pouf',x:X(x),z:Z(z)});solids.push({x:X(x),z:Z(z),w:.78,d:.78})}
- D(377,458,58,18);C(377,437,0);P(377,456,0);C(377,479,Math.PI);B(326,439,351,470,1.425,2.85,'charcoal',true);items.push({type:'whiteShelf',x:X(320),z:Z(483),w:.70,d:.42,rot:Math.PI,wood:true});solids.push({x:X(320),z:Z(483),w:.70,d:.42});
- D(574,458,162,22,'wood');for(let x of [517,555,593,631]){C(x,437,0);C(x,479,Math.PI)}
+ D(377,456,58,18);C(377,435,0);P(377,454,0);C(377,476,Math.PI);B(326,439,351,470,1.425,2.85,'charcoal',true);items.push({type:'whiteShelf',x:X(320),z:Z(483),w:.70,d:.42,rot:Math.PI,wood:true});solids.push({x:X(320),z:Z(483),w:.70,d:.42});
+ D(574,456,162,20,'wood');for(let x of [517,555,593,631]){C(x,435,0);C(x,476,Math.PI)}
  // Shift chairs off the door axis; leave a continuous entrance aisle.
- D(797,458,88,22);for(let x of [766,797,828]){C(x,437,0);C(x,479,Math.PI)}
+ D(797,456,88,20);for(let x of [766,797,828]){C(x,435,0);C(x,476,Math.PI)}
  for(let x of [1018,1130]){D(x,450,30,55,'wood');for(let z of [436,464]){C(x-30,z,Math.PI/2);C(x+30,z,-Math.PI/2)}}
  // Reference corrections: east wall storage and library; lounge by window; wash counter.
  const fixture=(type,px,pz,w,d,rot=0)=>{items.push({type,x:X(px),z:Z(pz),w:M(w),d:M(d),rot});const side=Math.abs(Math.sin(rot))>.5;solids.push({x:X(px),z:Z(pz),w:M(side?d:w),d:M(side?w:d)})};
