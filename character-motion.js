@@ -10,12 +10,12 @@ export function createHumanoidMotion(root){
  const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
  const local=b=>root.worldToLocal(b.getWorldPosition(V()));
  const rest=new Map(bones.map(b=>[b,{q:b.quaternion.clone(),p:b.position.clone(),world:root.getWorldQuaternion(new T.Quaternion()).invert().multiply(b.getWorldQuaternion(new T.Quaternion()))}]));
- const hp=local(hips);
- let pelvisDepth=.105;
+ const hp=local(hips),ratio=root.userData.characterRatio||1;
+ let pelvisDepth=.105*ratio;
  const samples=[],p=V();
  root.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry?.attributes.position||/cape|weapon|hair/i.test(o.name))return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i+=Math.max(1,Math.floor(a.count/1800))){p.fromBufferAttribute(a,i);if(o.isSkinnedMesh)o.applyBoneTransform(i,p);o.localToWorld(p);root.worldToLocal(p);if(Math.abs(p.x-hp.x)<.17&&Math.abs(p.z-hp.z)<.14&&p.y<hp.y&&p.y>hp.y-.20)samples.push(hp.y-p.y)}});
  // Use conservative hip cushion clearance; do not derive it from dangling clothes or legs.
- if(samples.length){samples.sort((a,b)=>a-b);pelvisDepth=clamp(samples[Math.floor(samples.length*.45)]*.8,.075,.125)}
+ if(samples.length){samples.sort((a,b)=>a-b);pelvisDepth=clamp(samples[Math.floor(samples.length*.45)]*.8,.075*ratio,.125*ratio)}
 
  for(let l of legs){l.ankle=local(l.foot);l.a=local(l.upper).distanceTo(local(l.lower));l.b=local(l.lower).distanceTo(l.ankle);l.hipOffset=local(l.upper).sub(hp);l.side=Math.sign(local(l.arm).x-hp.x)||Math.sign(local(l.upper).x-hp.x)||1;l.upperDir=l.lower.position.clone().normalize();l.lowerDir=l.foot.position.clone().normalize();l.armDir=l.elbow.position.clone().normalize();l.elbowDir=l.hand.position.clone().normalize()}
  if(legs.some(l=>l.a<.05||l.b<.05))return null;
@@ -34,7 +34,7 @@ export function createHumanoidMotion(root){
  function orient(b,angle){if(!b)return;b.parent.getWorldQuaternion(parentQ).invert();q.setFromAxisAngle(axis,angle);b.quaternion.copy(parentQ).multiply(rootQ).multiply(q).multiply(rest.get(b).world);b.updateWorldMatrix(false,true)}
  function update(dt,speed=0){
   clock+=dt;if(waveTime>=0){waveTime+=dt;if(waveTime>2.2)waveTime=-1}if(clock>blinkAt+.19)blinkAt=clock+2.4+Math.random()*2.4;blink(clock<blinkAt?0:Math.sin(Math.PI*clamp((clock-blinkAt)/.19,0,1))*.96);gaitSpeed=T.MathUtils.damp(gaitSpeed,Math.max(0,speed),14,dt);let running=clamp((gaitSpeed-1.4)/2.0,0,1);blend=T.MathUtils.damp(blend,clamp(gaitSpeed/.65,0,1),12,dt);
-  let stride=1.12+running*.76;phase=(phase+gaitSpeed*dt/stride)%1;
+  let stride=(1.12+running*.76)*ratio;phase=(phase+gaitSpeed*dt/stride)%1;
   root.updateWorldMatrix(true,true);root.getWorldQuaternion(rootQ);
   for(let b of bones){let r=rest.get(b);b.quaternion.copy(r.q);b.position.copy(r.p)}
   root.updateWorldMatrix(true,true);
