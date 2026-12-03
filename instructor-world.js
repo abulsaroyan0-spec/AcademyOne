@@ -131,20 +131,35 @@ export function makeInstructorWorld({scene,academy,loader,fit,walkable,stairs,al
    const head=bones.find(b=>/head$/.test(nm(b)));if(!right.u||!right.f||!right.hand||!head){console.warn('Smoking NPC rig incomplete');continue}
    const cigarette=new THREE.Group();const paper=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.065,8),new THREE.MeshStandardMaterial({color:0xe6e1d8}));paper.rotation.z=Math.PI/2;cigarette.add(paper);const tip=new THREE.Mesh(new THREE.SphereGeometry(.0045,6,4),new THREE.MeshBasicMaterial({color:0xc06a36}));tip.position.x=.033;cigarette.add(tip);root.add(cigarette);
    const particles=Array.from({length:8},()=>{const p=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeMap,transparent:true,opacity:0,depthWrite:false}));p.visible=false;scene.add(p);return {p,age:99,origin:new THREE.Vector3()}});
-   smokers.push({root,...right,head,cigarette,particles,upperRest:right.u.quaternion.clone(),lowerRest:right.f.quaternion.clone(),time:i*2.7,last:0});
+   const finger=bones.filter(b=>side(b,'r')&&/index|middle/.test(nm(b))).find(b=>/index.*(?:2|intermediate)$/.test(nm(b)))||bones.find(b=>side(b,'r')&&/index/.test(nm(b)));
+   smokers.push({root,...right,head,finger,cigarette,particles,upperRest:right.u.quaternion.clone(),lowerRest:right.f.quaternion.clone(),handRest:right.hand.quaternion.clone(),time:i*2.7,last:0});
   }catch(e){console.warn('Exterior NPC unavailable',e.message)}
  }})();
  function updateSmokers(dt){
   const ease=x=>{x=THREE.MathUtils.clamp(x,0,1);return x*x*(3-2*x)};
   for(const n of smokers){
    n.time+=dt;const t=n.time%9.8,weight=ease(t/.55)*ease((2.8-t)/.55);
-   n.u.quaternion.copy(n.upperRest);n.f.quaternion.copy(n.lowerRest);n.root.updateMatrixWorld(true);
+   n.u.quaternion.copy(n.upperRest);n.f.quaternion.copy(n.lowerRest);n.hand.quaternion.copy(n.handRest);n.root.updateMatrixWorld(true);
    const local=b=>n.root.worldToLocal(b.getWorldPosition(new THREE.Vector3()));
-   const mouth=local(n.head).add(new THREE.Vector3(0,.015,.10));
-   const shoulder=local(n.u),elbow=shoulder.clone().add(new THREE.Vector3(.12,-.23,.17));
-   armAim(n.root,n.u,n.f,elbow.sub(shoulder));armAim(n.root,n.f,n.hand,mouth.clone().sub(local(n.f)));
-   const u=n.u.quaternion.clone(),f=n.f.quaternion.clone();n.u.quaternion.copy(n.upperRest).slerp(u,weight);n.f.quaternion.copy(n.lowerRest).slerp(f,weight);n.root.updateMatrixWorld(true);
-   n.cigarette.position.copy(local(n.hand)).add(new THREE.Vector3(0,-.025,.025));n.cigarette.rotation.z=.15+weight*.55;
+   const head=local(n.head),mouth=head.clone().add(new THREE.Vector3(0,.035,.115));
+   // Solve the wrist target in front of the face, not at the mouth itself.
+   const shoulder=local(n.u),restElbow=local(n.f),restWrist=local(n.hand);
+   const sign=Math.sign(shoulder.x-head.x)||-1;
+   const wrist=mouth.clone().add(new THREE.Vector3(sign*.095,-.095,.135));
+   const a=shoulder.distanceTo(restElbow),b=restElbow.distanceTo(restWrist);
+   const ray=wrist.clone().sub(shoulder),dist=THREE.MathUtils.clamp(ray.length(),Math.abs(a-b)+.001,a+b-.001);ray.normalize();
+   const along=(a*a-b*b+dist*dist)/(2*dist),bend=Math.sqrt(Math.max(0,a*a-along*along));
+   const pole=new THREE.Vector3(sign*.65,-1,.18);pole.addScaledVector(ray,-pole.dot(ray)).normalize();
+   const elbow=shoulder.clone().addScaledVector(ray,along).addScaledVector(pole,bend);
+   armAim(n.root,n.u,n.f,elbow.clone().sub(shoulder));
+   armAim(n.root,n.f,n.hand,shoulder.clone().addScaledVector(ray,dist).sub(local(n.f)));
+   if(n.finger)armAim(n.root,n.hand,n.finger,new THREE.Vector3(-sign*.24,.96,-.06));
+   const u=n.u.quaternion.clone(),f=n.f.quaternion.clone(),h=n.hand.quaternion.clone();
+   n.u.quaternion.copy(n.upperRest).slerp(u,weight);n.f.quaternion.copy(n.lowerRest).slerp(f,weight);n.hand.quaternion.copy(n.handRest).slerp(h,weight);n.root.updateMatrixWorld(true);
+   const grip=n.finger?local(n.finger):local(n.hand).add(new THREE.Vector3(0,-.055,.02));
+   n.cigarette.position.copy(grip).add(new THREE.Vector3(0,0,.016));
+   const axis=new THREE.Vector3(0,-1,0).lerp(new THREE.Vector3(-sign*.42,.15,-.9).normalize(),weight).normalize();
+   n.cigarette.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),axis);
    if(t>=1.75&&t<2.4&&Math.floor(t*12)!==Math.floor(n.last*12)){const q=n.particles.find(q=>q.age>2);if(q){q.age=0;q.origin.copy(n.root.localToWorld(mouth.clone()));q.p.visible=true}}
    n.last=t;
    for(const q of n.particles){if(q.age>2){q.p.visible=false;continue}q.age+=dt;const d=q.age;q.p.position.copy(q.origin).add(new THREE.Vector3(Math.sin(d*2)*.10,d*.27,d*.11));q.p.scale.setScalar(.045+d*.16);q.p.material.opacity=.34*(1-d/2);if(d>=2)q.p.visible=false}
