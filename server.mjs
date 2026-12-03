@@ -161,6 +161,20 @@ if(req.method==='GET'&&path==='/character-motion.js')return sendBytes(res,motion
 if(req.method==='GET'&&path==='/portal-scenes.js')return sendBytes(res,portalJs,'text/javascript; charset=utf-8');
 if(req.method==='GET'&&path==='/characters'){res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");return sendBytes(res,collectionHtml,'text/html; charset=utf-8')}
 if(req.method==='GET'&&path==='/character-collection.js')return sendBytes(res,collectionJs,'text/javascript; charset=utf-8');
+// Temporary public preview, independent of account creation.
+if(req.method==='GET'&&path==='/api/preview-entry'){
+ let a=null;if(token(req)){try{a=await account(req)}catch{}}
+ const day=learningDay(),q=dailyQuestion(day);
+ return json(res,200,{user:view(a),characters:collectionCatalog(a),items:storeItems,question:{day,text:q.q,options:q.options,translations:Object.fromEntries(['hy','ru','en'].map(lang=>{const t=localizedQuestion(day,lang);return [lang,{text:t.q,options:t.options}]}))}})
+}
+if(req.method==='POST'&&path==='/api/preview-answer'){
+ const expected=process.env.PUBLIC_ORIGIN||process.env.RENDER_EXTERNAL_URL||(prod?'https://':'http://')+req.headers.host;
+ if(req.headers.origin!==expected)throw fail(403,'Invalid request origin');limit(req,path);
+ const d=await body(req),day=learningDay(),q=dailyQuestion(day);
+ if(d.day!==day)throw fail(409,'The daily question changed. Reload it.');
+ if(!Number.isInteger(d.answer)||d.answer<0||d.answer>=q.options.length)throw fail(400,'Choose an answer');
+ return json(res,200,{correct:d.answer===q.answer,...(d.answer===q.answer?{explanation:localizedQuestion(day,d.lang).why}:{})})
+}
 if(req.method==='GET'&&path==='/api/character-collection'){res.setHeader('Cache-Control','private, no-store');return json(res,200,{characters:collectionCatalog(await account(req))})}
 if(req.method==='GET'&&path.startsWith('/character-assets/')){const m=path.match(/^\/character-assets\/([a-z0-9-]+)\.(glb|webp)$/);if(!m||!collectionAssets.has(m[1])||(m[2]==='webp'&&!collectionAssets.get(m[1]).poster))throw fail(404,'Asset unavailable');// The original CC0 model is public for preview; equip permission is checked in POST /api/state.
 return sendBytes(res,m[2]==='glb'?await getCollectionModel(m[1]):readFileSync(collectionFile(m[1],m[2])),m[2]==='glb'?'model/gltf-binary':'image/webp','public, max-age=86400')}
