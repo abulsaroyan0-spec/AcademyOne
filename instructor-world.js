@@ -122,7 +122,7 @@ export function makeInstructorWorld({scene,academy,loader,fit,walkable,stairs,al
  const smokeMap=new THREE.CanvasTexture(smokeCanvas);
  (async()=>{for(const [i,spot] of (academy.smokingSpots||[]).entries()){
   if(disposed||!alive())return;
-  try{const asset=await loader.loadAsync('/avatar-models/'+['ethan','carlos','priya'][i]+'.glb');if(disposed||!alive()){dispose(asset.scene);return}
+  try{const asset=await loader.loadAsync('/avatar-models/'+['andre','carlos','hannah'][i]+'.glb');if(disposed||!alive()){dispose(asset.scene);return}
    selectInstructorOutfit(asset.scene);const root=fit(asset.scene);root.position.set(spot.x,-1.8,spot.z);root.rotation.y=spot.yaw;scene.add(root);
    const bones=[];root.traverse(b=>{if(b.isBone)bones.push(b)});const nm=b=>b.name.toLowerCase().replace(/[^a-z0-9]/g,'');
    const side=(b,s)=>s==='r'?/right|^r|r$/.test(nm(b)):/left|^l|l$/.test(nm(b));
