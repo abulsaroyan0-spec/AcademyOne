@@ -925,9 +925,9 @@ export function makeAcademy(scene){
  box(lobby,steel,.43,.30,.05,-.40,1.22,11.0);box(lobby,steel,.05,.14,.12,-.40,1.10,11.0);
  box(lobby,steel,.29,.018,.11,-.40,1.082,10.78);
  // Stationary staff chair; deliberately not registered as a player seat.
- box(lobby,matBlack,.46,.09,.44,-.02,.635,10.49);box(lobby,matBlack,.43,.43,.065,-.02,.91,10.28);
- cylinder(lobby,steel,.045,.57,-.02,.31,10.49);cylinder(lobby,steel,.22,.055,-.02,.07,10.49);
- coll(-.02,10.49,.46,.44);
+ box(lobby,matBlack,.46,.09,.44,-.78,.635,10.49);box(lobby,matBlack,.43,.43,.065,-.78,.91,10.28);
+ cylinder(lobby,steel,.045,.57,-.78,.31,10.49);cylinder(lobby,steel,.22,.055,-.78,.07,10.49);
+ coll(-.78,10.49,.46,.44);
  box(lobby,gold,1.05,4.15,.055,0,2.20,10.15);
  for(const x of [-.54,.54])box(lobby,warm,.022,4.13,.025,x,2.20,10.20);
  // Deep left waiting area, with sofas and a chess table.
@@ -991,7 +991,7 @@ export function makeAcademy(scene){
  }
  const videoDetails=addVideoDetails(g,colliders,seats,approved.areas,upperColliders,upperSeats,upstairs.upperAreas);
  const lightBudget=createLightBudget(g,scene);
- return {receptionSeat:{x:-.02+ENTRANCE_OFFSET,z:10.49,yaw:.0,height:.68},upperColliders,upperSeats,level:0,door,plazaDoor,plazaOpen:false,plazaAngle:0,colliders,seats,circuits,open:false,angle:0,lightBudget,videoDetailStats:{count:videoDetails.count,batch:videoDetails.stats},...approved,...upstairs,...ada,kitchenRoot:kitchen.kitchenRoot,kitchenBatchStats:kitchen.kitchenBatchStats};
+ return {receptionSeat:{x:-.78+ENTRANCE_OFFSET,z:10.49,yaw:.0,height:.68},upperColliders,upperSeats,level:0,door,plazaDoor,plazaOpen:false,plazaAngle:0,colliders,seats,circuits,open:false,angle:0,lightBudget,videoDetailStats:{count:videoDetails.count,batch:videoDetails.stats},...approved,...upstairs,...ada,kitchenRoot:kitchen.kitchenRoot,kitchenBatchStats:kitchen.kitchenBatchStats};
 }
 export function doorNearby(state,x,z){return Math.abs(x-ACADEMY_DOOR_X)<1.6&&Math.abs(z)<1.7}
 export function advanceDoor(state,dt){state.angle=T.MathUtils.damp(state.angle,state.open?Math.PI*.53:0,7,dt);state.door.rotation.y=-state.angle;state.plazaAngle=T.MathUtils.damp(state.plazaAngle,state.plazaOpen?Math.PI*.53:0,7,dt);state.plazaDoor.rotation.y=-state.plazaAngle;for(const d of [...(state.interiorDoors||[]),...(state.upperDoors||[])]){d.angle=T.MathUtils.damp(d.angle,d.open?1.5:0,7,dt);d.leaf.rotation.y=-d.angle}}
