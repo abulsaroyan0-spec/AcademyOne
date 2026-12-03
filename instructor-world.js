@@ -117,6 +117,39 @@ export function makeInstructorWorld({scene,academy,loader,fit,walkable,stairs,al
   }catch(e){console.warn('Receptionist asset unavailable',e.message)}
  }
  void loadReceptionist();
+ const smokers=[];
+ const smokeCanvas=document.createElement('canvas');smokeCanvas.width=64;smokeCanvas.height=64;const sc=smokeCanvas.getContext('2d'),gradient=sc.createRadialGradient(32,32,0,32,32,32);gradient.addColorStop(0,'rgba(210,215,220,.65)');gradient.addColorStop(1,'rgba(210,215,220,0)');sc.fillStyle=gradient;sc.fillRect(0,0,64,64);
+ const smokeMap=new THREE.CanvasTexture(smokeCanvas);
+ (async()=>{for(const [i,spot] of (academy.smokingSpots||[]).entries()){
+  if(disposed||!alive())return;
+  try{const asset=await loader.loadAsync('/avatar-models/'+['ethan','carlos','priya'][i]+'.glb');if(disposed||!alive()){dispose(asset.scene);return}
+   selectInstructorOutfit(asset.scene);const root=fit(asset.scene);root.position.set(spot.x,-1.8,spot.z);root.rotation.y=spot.yaw;scene.add(root);
+   const bones=[];root.traverse(b=>{if(b.isBone)bones.push(b)});const nm=b=>b.name.toLowerCase().replace(/[^a-z0-9]/g,'');
+   const side=(b,s)=>s==='r'?/right|^r|r$/.test(nm(b)):/left|^l|l$/.test(nm(b));
+   const arm=s=>{const u=bones.find(b=>side(b,s)&&/upperarm|^arm[lr]$|rightarm$|leftarm$/.test(nm(b))&&!/fore|lower/.test(nm(b)));const f=bones.find(b=>side(b,s)&&/forearm|lowerarm|elbow/.test(nm(b)))||u?.children.find(b=>b.isBone);const hand=bones.find(b=>side(b,s)&&/hand$|hand[lr]$|wrist/.test(nm(b)))||f?.children.find(b=>b.isBone);return {u,f,hand}};
+   const left=arm('l'),right=arm('r');for(const b of [left,right]){armAim(root,b.u,b.f,new THREE.Vector3(0,-1,.06));armAim(root,b.f,b.hand,new THREE.Vector3(0,-1,.08))}
+   const head=bones.find(b=>/head$/.test(nm(b)));if(!right.u||!right.f||!right.hand||!head){console.warn('Smoking NPC rig incomplete');continue}
+   const cigarette=new THREE.Group();const paper=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.065,8),new THREE.MeshStandardMaterial({color:0xe6e1d8}));paper.rotation.z=Math.PI/2;cigarette.add(paper);const tip=new THREE.Mesh(new THREE.SphereGeometry(.0045,6,4),new THREE.MeshBasicMaterial({color:0xc06a36}));tip.position.x=.033;cigarette.add(tip);root.add(cigarette);
+   const particles=Array.from({length:8},()=>{const p=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeMap,transparent:true,opacity:0,depthWrite:false}));p.visible=false;scene.add(p);return {p,age:99,origin:new THREE.Vector3()}});
+   smokers.push({root,...right,head,cigarette,particles,upperRest:right.u.quaternion.clone(),lowerRest:right.f.quaternion.clone(),time:i*2.7,last:0});
+  }catch(e){console.warn('Exterior NPC unavailable',e.message)}
+ }})();
+ function updateSmokers(dt){
+  const ease=x=>{x=THREE.MathUtils.clamp(x,0,1);return x*x*(3-2*x)};
+  for(const n of smokers){
+   n.time+=dt;const t=n.time%9.8,weight=ease(t/.55)*ease((2.8-t)/.55);
+   n.u.quaternion.copy(n.upperRest);n.f.quaternion.copy(n.lowerRest);n.root.updateMatrixWorld(true);
+   const local=b=>n.root.worldToLocal(b.getWorldPosition(new THREE.Vector3()));
+   const mouth=local(n.head).add(new THREE.Vector3(0,.015,.10));
+   const shoulder=local(n.u),elbow=shoulder.clone().add(new THREE.Vector3(.12,-.23,.17));
+   armAim(n.root,n.u,n.f,elbow.sub(shoulder));armAim(n.root,n.f,n.hand,mouth.clone().sub(local(n.f)));
+   const u=n.u.quaternion.clone(),f=n.f.quaternion.clone();n.u.quaternion.copy(n.upperRest).slerp(u,weight);n.f.quaternion.copy(n.lowerRest).slerp(f,weight);n.root.updateMatrixWorld(true);
+   n.cigarette.position.copy(local(n.hand)).add(new THREE.Vector3(0,-.025,.025));n.cigarette.rotation.z=.15+weight*.55;
+   if(t>=1.75&&t<2.4&&Math.floor(t*12)!==Math.floor(n.last*12)){const q=n.particles.find(q=>q.age>2);if(q){q.age=0;q.origin.copy(n.root.localToWorld(mouth.clone()));q.p.visible=true}}
+   n.last=t;
+   for(const q of n.particles){if(q.age>2){q.p.visible=false;continue}q.age+=dt;const d=q.age;q.p.position.copy(q.origin).add(new THREE.Vector3(Math.sin(d*2)*.10,d*.27,d*.11));q.p.scale.setScalar(.045+d*.16);q.p.material.opacity=.34*(1-d/2);if(d>=2)q.p.visible=false}
+  }
+ }
  function updateReceptionist(dt,player){
   if(!receptionistGreeted&&academy.level===0&&player&&player.z>10.25&&player.z<17.75)receptionPending=true;
   const n=receptionist;if(!n)return;
@@ -139,7 +172,7 @@ export function makeInstructorWorld({scene,academy,loader,fit,walkable,stairs,al
  // Load one at a time to reduce memory/CPU spikes. No entry in the player catalogue.
  (async()=>{for(const info of instructors){if(disposed||!alive())return;try{const g=await loader.loadAsync('/avatar-models/'+info.model+'.glb');if(disposed||!alive()){dispose(g.scene);return}selectInstructorOutfit(g.scene);let root=fit(g.scene),a=nearest(...info.start);if(!a){dispose(root);continue}root.position.set(a[0]*step,0,a[1]*step);root.add(label(info,root.userData.characterRatio));scene.add(root);let mixer=new THREE.AnimationMixer(g.scene),idle=inPlaceClip(g.animations.find(c=>/idle|stand/i.test(c.name)),g.scene),walk=inPlaceClip(g.animations.find(c=>/walk/i.test(c.name)&&!/back|turn/i.test(c.name)),g.scene),sit=g.animations.find(c=>/sit.*idle|idle.*sit|seated|^sit$/i.test(c.name));let n={info,root,mixer,idle:idle&&mixer.clipAction(idle),walk:walk&&mixer.clipAction(walk),sit:sit&&mixer.clipAction(sit),route:[],next:0,pause:2,moving:false,walkBlend:0,walkSpeed:0,level:0,travel:null,seated:false};restartInstructorLocomotion(n);items.push(n)}catch(e){console.warn('Instructor asset unavailable',info.id,e.message)}}})();
  function nearby(player){if(!player)return null;return items.filter(n=>n.level===academy.level&&!n.seated&&Math.hypot(n.root.position.x-player.x,n.root.position.z-player.z)<1.65).sort((a,b)=>a.root.position.distanceToSquared(player)-b.root.position.distanceToSquared(player))[0]||null}
- function update(dt,player,selected){updateReceptionist(dt,player);for(const n of items){const p=n.root.position;let moving=false;if(n.travel){const t=n.travel;if(t.delay>0){t.delay-=dt;animateInstructorWalk(n,dt,0);continue}const res=stepInterviewRoute(n.root,t.route,dt,t.state,moveWalkable,advanceFloor,terrain,1.24,[player,...items.filter(b=>b!==n).map(b=>b.root.position)]);n.level=t.state.level;if(res.blocked||res.waiting)t.blocked+=dt;else t.blocked=0;if(t.blocked>18){t.failed=true;n.travel=null;}else if(res.done){n.travel=null;n.seated=true;n.seat=t.seat;n.seatApproach=t.approach;n.root.rotation.y=t.seat.yaw;n.root.position.set(t.seat.x,2.96,t.seat.z);n.mixer.stopAllAction();if(n.sit)n.sit.reset().play();else{poseSeated(n);}n.moving=false;t.done=true;}else moving=res.speed>.01;if(n.travel||n.seated){if(n.travel)animateInstructorWalk(n,dt,moving?res.speed:0);else n.mixer.update(dt);continue}}if(n.seated){n.mixer.update(dt);continue}if(n.level===1){animateInstructorWalk(n,dt,0);continue}n.pause=Math.max(0,n.pause-dt);const close=academy.level===0&&player&&Math.hypot(p.x-player.x,p.z-player.z)<1.05;if(selected===n.info.id||close){if(player){let t=Math.atan2(player.x-p.x,player.z-p.z),d=Math.atan2(Math.sin(t-n.root.rotation.y),Math.cos(t-n.root.rotation.y));n.root.rotation.y+=d*Math.min(1,dt*5)}}else if(n.walk&&!n.pause){
+ function update(dt,player,selected){updateReceptionist(dt,player);updateSmokers(dt);for(const n of items){const p=n.root.position;let moving=false;if(n.travel){const t=n.travel;if(t.delay>0){t.delay-=dt;animateInstructorWalk(n,dt,0);continue}const res=stepInterviewRoute(n.root,t.route,dt,t.state,moveWalkable,advanceFloor,terrain,1.24,[player,...items.filter(b=>b!==n).map(b=>b.root.position)]);n.level=t.state.level;if(res.blocked||res.waiting)t.blocked+=dt;else t.blocked=0;if(t.blocked>18){t.failed=true;n.travel=null;}else if(res.done){n.travel=null;n.seated=true;n.seat=t.seat;n.seatApproach=t.approach;n.root.rotation.y=t.seat.yaw;n.root.position.set(t.seat.x,2.96,t.seat.z);n.mixer.stopAllAction();if(n.sit)n.sit.reset().play();else{poseSeated(n);}n.moving=false;t.done=true;}else moving=res.speed>.01;if(n.travel||n.seated){if(n.travel)animateInstructorWalk(n,dt,moving?res.speed:0);else n.mixer.update(dt);continue}}if(n.seated){n.mixer.update(dt);continue}if(n.level===1){animateInstructorWalk(n,dt,0);continue}n.pause=Math.max(0,n.pause-dt);const close=academy.level===0&&player&&Math.hypot(p.x-player.x,p.z-player.z)<1.05;if(selected===n.info.id||close){if(player){let t=Math.atan2(player.x-p.x,player.z-p.z),d=Math.atan2(Math.sin(t-n.root.rotation.y),Math.cos(t-n.root.rotation.y));n.root.rotation.y+=d*Math.min(1,dt*5)}}else if(n.walk&&!n.pause){
  if(!n.route.length){n.route=path(n);if(!n.route.length)n.pause=2}
  let remaining=.90*dt,travelled=0,fx=0,fz=0;
  while(n.route.length&&remaining>1e-6){
@@ -155,7 +188,7 @@ export function makeInstructorWorld({scene,academy,loader,fit,walkable,stairs,al
  }
  animateInstructorWalk(n,dt,moving?.9:0)}}
 
- return {nearby,update,positions(){return items.map(n=>n.root.position)},get(id){return items.find(n=>n.info.id===id)},beginTravel(id,route,seat,approach){const n=items.find(n=>n.info.id===id);if(!n)return null;n.seated=false;const t={route,seat,approach,delay:.85,state:{...academy,level:n.level,stairTravel:false},blocked:0,done:false,failed:false};n.travel=t;return t},release(id){const n=items.find(n=>n.info.id===id);if(!n)return;if(n.seated){n.seated=false;restorePose(n);const ap=n.seatApproach||n.seat;n.root.position.set(ap.x,2.96,ap.z);restartInstructorLocomotion(n);}},cancelTravel(id){const n=items.find(n=>n.info.id===id);if(n){n.travel=null;n.route=[];n.pause=2}},dispose(){disposed=true;for(const n of items)n.mixer.stopAllAction();items.length=0}}
+ return {nearby,update,positions(){return items.map(n=>n.root.position)},get(id){return items.find(n=>n.info.id===id)},beginTravel(id,route,seat,approach){const n=items.find(n=>n.info.id===id);if(!n)return null;n.seated=false;const t={route,seat,approach,delay:.85,state:{...academy,level:n.level,stairTravel:false},blocked:0,done:false,failed:false};n.travel=t;return t},release(id){const n=items.find(n=>n.info.id===id);if(!n)return;if(n.seated){n.seated=false;restorePose(n);const ap=n.seatApproach||n.seat;n.root.position.set(ap.x,2.96,ap.z);restartInstructorLocomotion(n);}},cancelTravel(id){const n=items.find(n=>n.info.id===id);if(n){n.travel=null;n.route=[];n.pause=2}},dispose(){disposed=true;for(const n of items)n.mixer.stopAllAction();items.length=0;smokers.length=0;smokeMap.dispose()}}
 }
 // Render a small safe Markdown subset using DOM nodes only (no model-generated HTML).
 export function renderTeacherMarkdown(container,text){
