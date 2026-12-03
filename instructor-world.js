@@ -5,16 +5,18 @@ export function inPlaceClip(clip,model){if(!clip)return null;const copy=clip.clo
  copy.tracks=copy.tracks.filter(t=>{if(!/\.position$/.test(t.name))return !/\.quaternion$/.test(t.name)||(()=>{try{const b=THREE.PropertyBinding.parseTrackName(t.name),o=THREE.PropertyBinding.findNode(model,b.nodeName);return !o||o.isBone||o!==model&&o.parent!==model}catch{return true}})();return false});
  copy.resetDuration();return copy;
 }
+let receptionistGreeted=false;
 function poseSeated(n){
  const root=n.root,bones=[];root.traverse(o=>{if(o.isBone)bones.push(o)});const nm=o=>o.name.toLowerCase().replace(/[^a-z0-9]/g,'');
  const side=(o,s)=>{let x=nm(o);return s==='l'?/left|^l|l$|bip\d*l/.test(x):/right|^r|r$|bip\d*r/.test(x)};
  const find=(s,part)=>bones.find(o=>side(o,s)&&part.test(nm(o)));
  const hips=bones.find(o=>/hips|pelvis/.test(nm(o)));
- if(!hips)return;
+ if(!hips)return false;
  n.poseRest=bones.map(b=>({b,q:b.quaternion.clone(),p:b.position.clone()}));
  const aim=(b,child,dir)=>{if(!b||!child)return;root.updateMatrixWorld(true);let a=child.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())).normalize(),v=dir.clone().applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())).normalize(),q=new THREE.Quaternion().setFromUnitVectors(a,v),w=b.getWorldQuaternion(new THREE.Quaternion());b.quaternion.copy(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q).multiply(w));b.updateWorldMatrix(false,true)};
- for(let s of ['l','r']){let upper=find(s,/thigh|upperleg|upleg/),lower=find(s,/calf|lowerleg|shin|leg/),foot=find(s,/foot|ankle/);if(lower===upper)lower=upper?.children.find(b=>b.isBone);if(upper&&lower&&foot){aim(upper,lower,new THREE.Vector3(0,-.04,1));aim(lower,foot,new THREE.Vector3(0,-1,.07))}}
- root.updateMatrixWorld(true);const hip=hips.getWorldPosition(new THREE.Vector3());root.position.y+=2.96+n.seat.height+.09*(root.userData.characterRatio||1)-hip.y;
+ for(let s of ['l','r']){let upper=find(s,/thigh|upperleg|upleg/),lower=find(s,/calf|lowerleg|shin|^leftleg$|^rightleg$|mixamorigleftleg$|mixamorigrightleg$/),foot=find(s,/foot|ankle/);if(!lower||lower===upper)lower=upper?.children.find(b=>b.isBone);if(upper&&lower&&foot){aim(upper,lower,new THREE.Vector3(0,-.16,1));aim(lower,foot,new THREE.Vector3(0,-1,.02))}}
+ root.updateMatrixWorld(true);const hip=hips.getWorldPosition(new THREE.Vector3());root.position.y+=(n.seatBase??2.96)+n.seat.height+.09*(root.userData.characterRatio||1)-hip.y;
+ return true;
 }
 function restorePose(n){if(n.poseRest){for(const {b,q,p} of n.poseRest){b.quaternion.copy(q);b.position.copy(p)}n.poseRest=null}}
 
@@ -99,7 +101,35 @@ export function stepInterviewRoute(agent,route,dt,state,walkable,advance,terrain
 }
 
 export function makeInstructorWorld({scene,academy,loader,fit,walkable,stairs,alive,dispose,moveWalkable,advanceFloor,terrain}){
- const items=[];let disposed=false;
+ const items=[];let disposed=false,receptionist=null,receptionPending=false;
+ function armAim(root,b,child,dir){if(!b||!child)return;root.updateMatrixWorld(true);const a=child.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())).normalize();const v=dir.clone().applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())).normalize();const q=new THREE.Quaternion().setFromUnitVectors(a,v);const w=b.getWorldQuaternion(new THREE.Quaternion());b.quaternion.copy(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q).multiply(w));b.updateWorldMatrix(false,true)}
+ async function loadReceptionist(){
+  const seat=academy.receptionSeat;if(!seat)return;
+  try{
+   const g=await loader.loadAsync('/avatar-models/emma.glb');if(disposed||!alive()){dispose(g.scene);return}
+   selectInstructorOutfit(g.scene);const root=fit(g.scene);root.position.set(seat.x,0,seat.z);root.rotation.y=seat.yaw;scene.add(root);
+   const n={root,seat,seatBase:0};if(!poseSeated(n)){root.removeFromParent();dispose(root);return}
+   const bones=[];root.traverse(b=>{if(b.isBone)bones.push(b)});const nm=b=>b.name.toLowerCase().replace(/[^a-z0-9]/g,'');
+   const side=(b,s)=>s==='r'?/right|^r|r$/.test(nm(b)):/left|^l|l$/.test(nm(b));
+   const arm=(s)=>{const u=bones.find(b=>side(b,s)&&/upperarm|^arm[lr]$|rightarm$|leftarm$/.test(nm(b))&&!/fore|lower/.test(nm(b)));const f=bones.find(b=>side(b,s)&&/forearm|lowerarm|elbow/.test(nm(b)))||u?.children.find(b=>b.isBone);const hand=bones.find(b=>side(b,s)&&/hand$|hand[lr]$|wrist/.test(nm(b)))||f?.children.find(b=>b.isBone);return {u,f,hand}};
+   const arms=[arm('l'),arm('r')];for(const a of arms){armAim(root,a.u,a.f,new THREE.Vector3(0,-1,.12));armAim(root,a.f,a.hand,new THREE.Vector3(0,-.08,1))}
+   const a=arms[1];receptionist={root,...a,upperRest:a.u?.quaternion.clone(),lowerRest:a.f?.quaternion.clone(),wave:-1};
+  }catch(e){console.warn('Receptionist asset unavailable',e.message)}
+ }
+ void loadReceptionist();
+ function updateReceptionist(dt,player){
+  if(!receptionistGreeted&&academy.level===0&&player&&player.z>10.25&&player.z<17.75)receptionPending=true;
+  const n=receptionist;if(!n)return;
+  if(receptionPending&&!receptionistGreeted){receptionistGreeted=true;receptionPending=false;n.wave=0}
+  if(n.wave<0||!n.u||!n.f||!n.hand)return;
+  n.wave+=dt;const t=n.wave;const ease=x=>{x=THREE.MathUtils.clamp(x,0,1);return x*x*(3-2*x)};
+  const weight=ease(t/.38)*ease((2.1-t)/.42);
+  n.u.quaternion.copy(n.upperRest);n.f.quaternion.copy(n.lowerRest);n.root.updateMatrixWorld(true);
+  const sign=Math.sign(n.u.getWorldPosition(new THREE.Vector3()).x-n.root.position.x)||1;
+  armAim(n.root,n.u,n.f,new THREE.Vector3(sign*.68,.30,.40));armAim(n.root,n.f,n.hand,new THREE.Vector3(sign*(.15+.27*Math.sin(t*10)),1,.24));
+  const u=n.u.quaternion.clone(),f=n.f.quaternion.clone();n.u.quaternion.copy(n.upperRest).slerp(u,weight);n.f.quaternion.copy(n.lowerRest).slerp(f,weight);
+  if(t>=2.1){n.u.quaternion.copy(n.upperRest);n.f.quaternion.copy(n.lowerRest);n.wave=-1}
+ }
  const groundState={...academy,level:0,stairTravel:false};const safe=(x,z)=>z<-.65&&z>-30&&x>-29&&x<12&&!stairs(x,z,-.35)&&(groundState.angle=academy.angle,groundState.plazaAngle=academy.plazaAngle,walkable(groundState,x,z,.35));
  const step=.45,key=(x,z)=>x+','+z;
  function nearest(x,z){const cx=Math.round(x/step),cz=Math.round(z/step);for(let n=0;n<=8;n++)for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){if(Math.max(Math.abs(i),Math.abs(j))!==n)continue;if(safe((cx+i)*step,(cz+j)*step))return [cx+i,cz+j]}return null}
@@ -109,7 +139,7 @@ export function makeInstructorWorld({scene,academy,loader,fit,walkable,stairs,al
  // Load one at a time to reduce memory/CPU spikes. No entry in the player catalogue.
  (async()=>{for(const info of instructors){if(disposed||!alive())return;try{const g=await loader.loadAsync('/avatar-models/'+info.model+'.glb');if(disposed||!alive()){dispose(g.scene);return}selectInstructorOutfit(g.scene);let root=fit(g.scene),a=nearest(...info.start);if(!a){dispose(root);continue}root.position.set(a[0]*step,0,a[1]*step);root.add(label(info,root.userData.characterRatio));scene.add(root);let mixer=new THREE.AnimationMixer(g.scene),idle=inPlaceClip(g.animations.find(c=>/idle|stand/i.test(c.name)),g.scene),walk=inPlaceClip(g.animations.find(c=>/walk/i.test(c.name)&&!/back|turn/i.test(c.name)),g.scene),sit=g.animations.find(c=>/sit.*idle|idle.*sit|seated|^sit$/i.test(c.name));let n={info,root,mixer,idle:idle&&mixer.clipAction(idle),walk:walk&&mixer.clipAction(walk),sit:sit&&mixer.clipAction(sit),route:[],next:0,pause:2,moving:false,walkBlend:0,walkSpeed:0,level:0,travel:null,seated:false};restartInstructorLocomotion(n);items.push(n)}catch(e){console.warn('Instructor asset unavailable',info.id,e.message)}}})();
  function nearby(player){if(!player)return null;return items.filter(n=>n.level===academy.level&&!n.seated&&Math.hypot(n.root.position.x-player.x,n.root.position.z-player.z)<1.65).sort((a,b)=>a.root.position.distanceToSquared(player)-b.root.position.distanceToSquared(player))[0]||null}
- function update(dt,player,selected){for(const n of items){const p=n.root.position;let moving=false;if(n.travel){const t=n.travel;if(t.delay>0){t.delay-=dt;animateInstructorWalk(n,dt,0);continue}const res=stepInterviewRoute(n.root,t.route,dt,t.state,moveWalkable,advanceFloor,terrain,1.24,[player,...items.filter(b=>b!==n).map(b=>b.root.position)]);n.level=t.state.level;if(res.blocked||res.waiting)t.blocked+=dt;else t.blocked=0;if(t.blocked>18){t.failed=true;n.travel=null;}else if(res.done){n.travel=null;n.seated=true;n.seat=t.seat;n.seatApproach=t.approach;n.root.rotation.y=t.seat.yaw;n.root.position.set(t.seat.x,2.96,t.seat.z);n.mixer.stopAllAction();if(n.sit)n.sit.reset().play();else{poseSeated(n);}n.moving=false;t.done=true;}else moving=res.speed>.01;if(n.travel||n.seated){if(n.travel)animateInstructorWalk(n,dt,moving?res.speed:0);else n.mixer.update(dt);continue}}if(n.seated){n.mixer.update(dt);continue}if(n.level===1){animateInstructorWalk(n,dt,0);continue}n.pause=Math.max(0,n.pause-dt);const close=academy.level===0&&player&&Math.hypot(p.x-player.x,p.z-player.z)<1.05;if(selected===n.info.id||close){if(player){let t=Math.atan2(player.x-p.x,player.z-p.z),d=Math.atan2(Math.sin(t-n.root.rotation.y),Math.cos(t-n.root.rotation.y));n.root.rotation.y+=d*Math.min(1,dt*5)}}else if(n.walk&&!n.pause){
+ function update(dt,player,selected){updateReceptionist(dt,player);for(const n of items){const p=n.root.position;let moving=false;if(n.travel){const t=n.travel;if(t.delay>0){t.delay-=dt;animateInstructorWalk(n,dt,0);continue}const res=stepInterviewRoute(n.root,t.route,dt,t.state,moveWalkable,advanceFloor,terrain,1.24,[player,...items.filter(b=>b!==n).map(b=>b.root.position)]);n.level=t.state.level;if(res.blocked||res.waiting)t.blocked+=dt;else t.blocked=0;if(t.blocked>18){t.failed=true;n.travel=null;}else if(res.done){n.travel=null;n.seated=true;n.seat=t.seat;n.seatApproach=t.approach;n.root.rotation.y=t.seat.yaw;n.root.position.set(t.seat.x,2.96,t.seat.z);n.mixer.stopAllAction();if(n.sit)n.sit.reset().play();else{poseSeated(n);}n.moving=false;t.done=true;}else moving=res.speed>.01;if(n.travel||n.seated){if(n.travel)animateInstructorWalk(n,dt,moving?res.speed:0);else n.mixer.update(dt);continue}}if(n.seated){n.mixer.update(dt);continue}if(n.level===1){animateInstructorWalk(n,dt,0);continue}n.pause=Math.max(0,n.pause-dt);const close=academy.level===0&&player&&Math.hypot(p.x-player.x,p.z-player.z)<1.05;if(selected===n.info.id||close){if(player){let t=Math.atan2(player.x-p.x,player.z-p.z),d=Math.atan2(Math.sin(t-n.root.rotation.y),Math.cos(t-n.root.rotation.y));n.root.rotation.y+=d*Math.min(1,dt*5)}}else if(n.walk&&!n.pause){
  if(!n.route.length){n.route=path(n);if(!n.route.length)n.pause=2}
  let remaining=.90*dt,travelled=0,fx=0,fz=0;
  while(n.route.length&&remaining>1e-6){

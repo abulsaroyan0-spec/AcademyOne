@@ -274,7 +274,7 @@ for(const a of data.items){if(a.type==='floor'&&a.z>0||a.type==='door'&&a.z===0|
  if(a.type==='door'){let g=group(x,z,rot);for(let xx of [-.63,.63])cube(xx,1.18,0,.09,2.36,.14,'black',g);cube(0,2.35,0,1.35,.09,.14,'black',g);let leaf=new T.Group();leaf.position.x=.58;g.add(leaf);cube(-.58,1.13,0,1.14,2.26,.055,a.color==='glass'?'glass':'white',leaf);if(a.color==='glass'){cube(-.58,1.35,0,1.06,1.60,.059,'privacy',leaf);for(let xx of [-1.12,-.04])cube(xx,1.13,.02,.08,2.26,.085,'black',leaf);for(let yy of [.06,2.2])cube(-.58,yy,.02,1.14,.12,.085,'black',leaf)}cube(-1.01,1.05,.06,.09,.32,.06,'black',leaf);if(a.t){let p=plaque(a.t,1.1,.19,a.t==='Ada Lovelace'?'wood':'pink');p.position.set(0,2.53,.095);g.add(p)}staticDoorLeaves.push({leaf});if(a.t!=='Staff only')doors.push({x:x+ACADEMY_DOOR_X,z,rot,leaf,open:false,angle:0})}
  if(a.type==='desk'){let g=group(x,z,rot);cube(0,.75,0,w,.065,d,a.col,g);for(let xx of [-w/2+.06,w/2-.06])for(let zz of [-d/2+.06,d/2-.06])cube(xx,.35,zz,.045,.70,.045,'black',g)}
  if(a.type==='chair'){let g=group(x,z,rot);cube(0,.47,0,.49,.10,.46,'charcoal',g);cube(0,.77,-.22,.46,.48,.055,'charcoal',g);for(let xx of [-.25,.25]){cube(xx,.62,-.03,.04,.24,.045,'black',g);cube(xx,.73,.03,.04,.05,.33,'black',g)}cylinder(0,.24,0,.04,.42,'black',g);for(let i=0;i<5;i++){let ang=i*Math.PI*2/5;let b=cube(Math.sin(ang)*.10,.06,Math.cos(ang)*.10,.035,.035,.26,'black',g);b.rotation.y=ang;cylinder(Math.sin(ang)*.23,.035,Math.cos(ang)*.23,.035,.06,'black',g)}}
- if(a.type==='pc'){let g=group(x,z,rot);const display=new T.MeshStandardMaterial({color:0x20272c,roughness:.48});cube(0,1.09,-.16,.51,.30,.055,display,g);computers.push({x,z,rot,display,on:false});cube(0,.90,-.16,.04,.18,.05,'black',g);cube(0,.795,-.16,.25,.025,.15,'black',g);cube(0,.79,.10,.32,.025,.12,'black',g)}
+ if(a.type==='pc'){let g=group(x,z,rot);const display=new T.MeshStandardMaterial({color:0x20272c,roughness:.48});cube(0,1.09,-.16,.51,.30,.055,display,g);computers.push({x,z,rot,display,on:false,hint:g.localToWorld(new T.Vector3(0,1.43,-.16))});cube(0,.90,-.16,.04,.18,.05,'black',g);cube(0,.795,-.16,.25,.025,.15,'black',g);cube(0,.79,.10,.32,.025,.12,'black',g)}
  if(a.type==='shelf'){let g=group(x,z,rot),col=a.metal?'black':'wood';cube(0,1.1,-d/2,w,2.2,.045,col,g);for(let xx of [-w/2,w/2])cube(xx,1.1,0,.045,2.2,d,col,g);for(let j=0;j<5;j++){let y=.22+j*.44;cube(0,y,0,w,.045,d,col,g);for(let k=0;k<Math.floor(w/.10)-1;k++){let h=.18+rand()*.15;cube(-w/2+.10+k*.10,y+.025+h/2,0,.067,h,.24,bookMaterials[k%5],g)}}}
  if(a.type==='bags'){let g=group(x,z,rot);cube(0,.98,-.21,1.1,1.96,.055,'charcoal',g);for(let j=0;j<4;j++){cube(0,.12+j*.48,0,1.12,.045,.43,'charcoal',g);cube(.04,.32+j*.48,.025,.33,.34,.25,j%2?'black':'blue',g);cube(.04,.27+j*.48,.17,.25,.10,.07,'black',g)}}
  if(a.type==='window'){let g=group(x,z,rot);cube(0,1.5,0,w,2.9,.045,windowMaterial,g);for(let xx of [-w/2,w/2,0])cube(xx,1.5,.05,.045,2.9,.07,'black',g);cube(0,.13,.05,w,.06,.07,'black',g);cube(0,1.25,.07,w,.055,.065,'black',g);cube(0,1.9,.10,w-.08,1.95,.035,blindMaterial,g)}
@@ -448,10 +448,10 @@ for(const a of data.items){const {x,y,z,w,h,d,c,rot=0}=a;
  if(a.type==='door'){let g=group(x,z,rot);for(let xx of [-.63,.63])cube(xx,1.18,0,.09,2.36,.14,'black',g);cube(0,2.35,0,1.35,.09,.14,'black',g);let leaf=new T.Group();leaf.position.x=.58;g.add(leaf);cube(-.58,1.13,0,1.14,2.26,.055,a.color==='glass'?'glass':'white',leaf);if(a.color==='glass'){cube(-.58,1.35,0,1.06,1.60,.059,'privacy',leaf);for(let xx of [-1.12,-.04])cube(xx,1.13,.02,.08,2.26,.085,'black',leaf);for(let yy of [.06,2.2])cube(-.58,yy,.02,1.14,.12,.085,'black',leaf)}cube(-1.01,1.05,.06,.09,.32,.06,'black',leaf);if(a.t){let p=plaque(a.t,1.1,.19,a.t==='Ada Lovelace'?'wood':'pink');p.position.set(0,2.53,.095);g.add(p)}doors.push({x:x+STAIR_X,z:z+STAIR_TOP,rot,leaf,open:true,angle:1.5});leaf.rotation.y=-1.5}
  if(a.type==='board'){let g=group(x,z,rot);cube(0,1.55,0,w,1.18,.08,'black',g);cube(0,1.55,.055,w-.10,1.07,.035,'white',g);cube(0,.94,.09,w,.045,.12,'charcoal',g);cube(w*.3,.98,.12,.12,.028,.035,'blue',g);cube(w*.35,.98,.12,.12,.028,.035,'pink',g)}
  if(a.type==='pouf'){let g=group(x,z,rot);cylinder(0,.24,0,.39,.48,'yellow',g);cylinder(0,.49,0,.385,.06,'yellow',g)}
- if(a.type==='laptop'){let g=group(x,z,rot+Math.PI);cube(0,.79,0,.32,.025,.25,'charcoal',g);const display=mat(0x20272c,.48);let lid=cube(0,.915,-.11,.32,.245,.022,display,g);computers.push({x,z,rot,display,on:false});lid.rotation.x=-.18;cube(0,.81,.03,.26,.008,.12,'black',g)}
+ if(a.type==='laptop'){let g=group(x,z,rot+Math.PI);cube(0,.79,0,.32,.025,.25,'charcoal',g);const display=mat(0x20272c,.48);let lid=cube(0,.915,-.11,.32,.245,.022,display,g);computers.push({x,z,rot,display,on:false,hint:g.localToWorld(new T.Vector3(0,1.24,-.11))});lid.rotation.x=-.18;cube(0,.81,.03,.26,.008,.12,'black',g)}
  if(a.type==='desk'){let g=group(x,z,rot);cube(0,.75,0,w,.065,d,a.col,g);for(let xx of [-w/2+.06,w/2-.06])for(let zz of [-d/2+.06,d/2-.06])cube(xx,.35,zz,.045,.70,.045,'black',g)}
  if(a.type==='chair'){let g=group(x,z,rot);cube(0,.47,0,.49,.10,.46,'charcoal',g);cube(0,.77,-.22,.46,.48,.055,'charcoal',g);for(let xx of [-.25,.25]){cube(xx,.62,-.03,.04,.24,.045,'black',g);cube(xx,.73,.03,.04,.05,.33,'black',g)}cylinder(0,.24,0,.04,.42,'black',g);for(let i=0;i<5;i++){let ang=i*Math.PI*2/5;let b=cube(Math.sin(ang)*.10,.06,Math.cos(ang)*.10,.035,.035,.26,'black',g);b.rotation.y=ang;cylinder(Math.sin(ang)*.23,.035,Math.cos(ang)*.23,.035,.06,'black',g)}}
- if(a.type==='pc'){let g=group(x,z,rot+Math.PI);const display=mat(0x20272c,.48);cube(0,1.09,-.16,.51,.30,.055,display,g);computers.push({x,z,rot,display,on:false});cube(0,.90,-.16,.04,.18,.05,'black',g);cube(0,.795,-.16,.25,.025,.15,'black',g);cube(0,.79,.10,.32,.025,.12,'black',g)}
+ if(a.type==='pc'){let g=group(x,z,rot+Math.PI);const display=mat(0x20272c,.48);cube(0,1.09,-.16,.51,.30,.055,display,g);computers.push({x,z,rot,display,on:false,hint:g.localToWorld(new T.Vector3(0,1.43,-.16))});cube(0,.90,-.16,.04,.18,.05,'black',g);cube(0,.795,-.16,.25,.025,.15,'black',g);cube(0,.79,.10,.32,.025,.12,'black',g)}
  if(a.type==='window'){let g=group(x,z,rot);cube(0,1.5,0,w,2.9,.045,windowMat,g);for(let xx of [-w/2,w/2,0])cube(xx,1.5,.05,.045,2.9,.07,'black',g);cube(0,.13,.05,w,.06,.07,'black',g);cube(0,1.25,.07,w,.055,.065,'black',g);cube(0,1.9,.10,w-.08,1.95,.035,blindMat,g)}
 }
 
@@ -833,7 +833,7 @@ function buildKitchen(parent,colliders,seats){
  }
 
 export function makeAcademy(scene){
- scene.background=new T.Color(0x171513);scene.fog=new T.Fog(0x25221e,29,65);const g=new T.Group();scene.add(g);
+ scene.background=new T.Color(0x94aabe);scene.fog=new T.Fog(0x94aabe,38,69);const g=new T.Group();scene.add(g);
  const concrete=new T.MeshStandardMaterial({map:texture('wall'),roughness:.93}),black=mat(0x222222,.46,.25),frame=mat(0x343632,.45,.55),white=mat(0xd9d1c1,.84),wood=mat(0x895637,.6),mustard=mat(0xb17a1a,.94),cushion=mat(0xc08a24,.95),glass=new T.MeshStandardMaterial({color:0xa9b9b3,transparent:true,opacity:.19,roughness:.16,metalness:.12,depthWrite:false}),warm=glow(0xfff1d5),dark=mat(0x302c29,.88),colliders=[],seats=[];
  const coll=(x,z,w,d)=>colliders.push({x,z,w,d});
 
@@ -841,6 +841,43 @@ export function makeAcademy(scene){
  const plaza=new T.Group();g.add(plaza);const anthracite=mat(0x292a2d,.83),steel=mat(0x18191b,.38,.55),stone=mat(0x504c47,.86),goldTrim=mat(0xb49a55,.32,.65),cream=mat(0xb49b77,.92);
  const exteriorGlass=new T.MeshPhysicalMaterial({color:0x788b91,transparent:true,opacity:.17,roughness:.17,metalness:.1,depthWrite:false});
  const paving=document.createElement('canvas');paving.width=paving.height=512;const pc=paving.getContext('2d');pc.fillStyle='#292622';pc.fillRect(0,0,512,512);for(let row=0;row<8;row++)for(let col=-1;col<9;col++){let n=65+Math.floor(rng()*30);pc.fillStyle='rgb('+n+','+(n-5)+','+(n-11)+')';pc.fillRect(col*64+(row%2)*24+2,row*64+2,60,60)}const paveMap=new T.CanvasTexture(paving);paveMap.colorSpace=T.SRGBColorSpace;paveMap.wrapS=paveMap.wrapT=T.RepeatWrapping;paveMap.repeat.set(12,6);paveMap.anisotropy=8;const pavement=mesh(plaza,new T.PlaneGeometry(22,11.8),new T.MeshStandardMaterial({map:paveMap,roughness:.9}),0,-1.8,28.9);pavement.rotation.x=-Math.PI/2;
+ // Lightweight city beyond the pedestrian boundary: shared textured glass facades,
+ // no extra point lights or walkable areas. Existing campus geometry stays unchanged.
+ const city=new T.Group();plaza.add(city);
+ const road=mat(0x353c44,.96),sidewalk=mat(0xa5a9aa,.92),lane=mat(0xe2dfcc,.85);
+ box(city,sidewalk,76,.12,5.2,0,-1.87,37.25);
+ box(city,road,76,.12,8.1,0,-1.91,43.9);
+ box(city,sidewalk,76,.12,4.4,0,-1.87,50.15);
+ for(let x=-34;x<=34;x+=5)box(city,lane,2.5,.012,.085,x,-1.843,43.9);
+ const facadeMats=[];
+ for(let style=0;style<4;style++){
+  const cv=document.createElement('canvas');cv.width=128;cv.height=256;const ctx=cv.getContext('2d');
+  ctx.fillStyle=['#adb7bd','#758c9e','#d2c7b4','#7c9099'][style];ctx.fillRect(0,0,128,256);
+  for(let row=0;row<8;row++)for(let col=0;col<4;col++){
+   ctx.fillStyle=['#364e63','#52798d','#8eabb9','#c4b58d'][(row*5+col*3+style)%4];ctx.fillRect(col*32+3,row*32+4,26,23);
+   ctx.fillStyle='#c7d7df55';ctx.fillRect(col*32+4,row*32+5,2,20);
+  }
+  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
+  facadeMats.push(new T.MeshStandardMaterial({map:tex,roughness:.64,metalness:.08}));
+ }
+ const roofMat=mat(0x657480,.85);
+ for(const [x,z,w,d,h,style] of [[-29,57,9,9,17,0],[-18,56,10,8,23,1],[-6.2,57,10,10,16,2],[5.6,59,9,10,26,3],[17,56,10,9,19,0],[29,59,10,11,29,1],[-38,68,12,11,25,3],[0,71,12,10,30,1],[21,72,12,10,32,2]]){
+  const facade=facadeMats[style];mesh(city,new T.BoxGeometry(w,h,d),[facade,facade,roofMat,roofMat,facade,facade],x,-1.8+h/2,z);
+  box(city,roofMat,w+.16,.22,d+.16,x,-1.8+h,z);
+ }
+ const trunk=mat(0x605142,.95),leaf=mat(0x537b5c,.94),leaf2=mat(0x76916a,.94),canopy=new T.IcosahedronGeometry(1,1);
+ for(const x of [-15,-9,9,15,23,-23]){
+  cylinder(city,trunk,.095,2,x,-.8,37);
+  const crown=mesh(city,canopy,leaf,x,.65,37);crown.scale.set(.85,1.15,.82);
+  const crown2=mesh(city,canopy,leaf2,x+.36,.36,37+.12);crown2.scale.set(.68,.78,.66);
+ }
+ // 50 cm outdoor cigarette receptacle, beside the entrance rather than in its path.
+ const ashX=1.55,ashZ=24.35,ashMetal=mat(0x525d64,.4,.7),ashTop=mat(0x252b2f,.75,.25);
+ cylinder(plaza,ashMetal,.145,.45,ashX,-1.575,ashZ,.13);
+ cylinder(plaza,ashMetal,.16,.04,ashX,-1.78,ashZ);
+ cylinder(plaza,ashTop,.13,.045,ashX,-1.3275,ashZ);
+ for(let dx of [-.052,0,.052])box(plaza,ashMetal,.014,.006,.17,ashX+dx,-1.301,ashZ);
+ coll(ashX,ashZ,.32,.32);
  // Facade, window grids, illuminated E PLAZA sign.
  for(const side of [-1,1]){box(plaza,anthracite,7.8,12,.42,side*7.05,4.2,23.1);for(let y of [2.5,5.4,8.3])for(let x of [4.0,5.3,6.6,7.9,9.2]){box(plaza,steel,1.15,1.65,.035,side*x,y,23.34);box(plaza,mat(0x29383d,.24,.18),1.04,1.50,.028,side*x,y,23.38)}}
  box(plaza,anthracite,6.1,7,.45,0,6.5,23.12);for(let y of [5.2,7.6,9.1])for(let x of [-2.4,-1.2,0,1.2,2.4]){box(plaza,steel,1.12,1.4,.04,x,y,23.38);box(plaza,mat(0x38464b,.25,.14),1.02,1.28,.03,x,y,23.42)}
@@ -872,11 +909,16 @@ export function makeAcademy(scene){
  box(lobby,lobbyWall,8.85,4.4,.20,-1.075,2.2,10);box(lobby,lobbyWall,.18,4.4,2.0,3.35,2.2,11.0);coll(3.35,11,.18,2);
  box(lobby,lobbyWall,.20,4.4,.20,5.40,2.2,10);
  const counter=marble.clone();counter.color.setHex(0x494947);
- box(lobby,counter,6.15,1.04,.83,-.30,.52,11.1);box(lobby,goldTrim,6.22,.035,.88,-.30,1.055,11.1);
+ box(lobby,counter,6.15,1.04,.12,-.30,.52,11.455);for(const x of [-3.30,2.70])box(lobby,counter,.15,1.04,.83,x,.52,11.1);box(lobby,goldTrim,6.22,.035,.88,-.30,1.055,11.1);
  box(lobby,goldTrim,6.15,.025,.025,-.30,.07,11.53);
  for(const x of [-3.36,2.76])box(lobby,goldTrim,.025,.98,.025,x,.55,11.53);
  coll(-.30,11.1,6.22,.88);
  box(lobby,steel,.43,.30,.05,-.40,1.22,11.0);box(lobby,steel,.05,.14,.12,-.40,1.10,11.0);
+ box(lobby,steel,.29,.018,.11,-.40,1.082,10.78);
+ // Stationary staff chair; deliberately not registered as a player seat.
+ box(lobby,matBlack,.46,.09,.44,-.40,.505,10.49);box(lobby,matBlack,.43,.43,.065,-.40,.78,10.28);
+ cylinder(lobby,steel,.045,.44,-.40,.245,10.49);cylinder(lobby,steel,.22,.055,-.40,.07,10.49);
+ coll(-.40,10.49,.46,.44);
  box(lobby,gold,1.05,4.15,.055,0,2.20,10.15);
  for(const x of [-.54,.54])box(lobby,warm,.022,4.13,.025,x,2.20,10.20);
  // Deep left waiting area, with sofas and a chess table.
@@ -884,7 +926,7 @@ export function makeAcademy(scene){
  box(lobby,lobbyWall,.20,4.4,8,-14.50,2.2,14);box(lobby,lobbyWall,9.0,4.4,.20,-9.90,2.2,10);box(lobby,lobbyWall,9.0,4.4,.20,-9.90,2.2,18);box(lobby,anthracite,9.0,.15,8,-9.90,4.45,14);
  // Remove the original left boundary to join the lounge to the reception.
  function loungeSofa(x,z,face){const q=new T.Group();q.position.set(x,0,z);q.rotation.y=face;lobby.add(q);box(q,cream,2.45,.34,.75,0,.22,0);box(q,cream,2.45,.14,.80,0,.46,0);box(q,cream,2.45,.62,.16,0,.70,-.35);for(const dx of [-1.13,1.13])box(q,cream,.18,.38,.78,dx,.61,0);const rotated=Math.abs(Math.sin(face))>.5;coll(x,z,rotated?.80:2.45,rotated?2.45:.80);for(const dx of [-.65,0,.65]){const fx=Math.sin(face),fz=Math.cos(face),sx=x+Math.cos(face)*dx+fx*.24,sz=z-Math.sin(face)*dx+fz*.24;seats.push({kind:'lobby sofa',x:sx,z:sz,height:.53,yaw:face,approaches:[{x:sx+fx*.70,z:sz+fz*.70}]})}}
- loungeSofa(-13.2,14,Math.PI/2);loungeSofa(-10.5,11.0,0);loungeSofa(-10.5,17.0,Math.PI);loungeSofa(-7.8,14,-Math.PI/2);
+ loungeSofa(-13.2,14,Math.PI/2);loungeSofa(-10.5,11.0,0);loungeSofa(-10.5,17.0,Math.PI);
  box(lobby,marble,.95,.07,.95,-10.5,.66,14);for(const dx of [-.38,.38])for(const dz of [-.38,.38])box(lobby,steel,.045,.63,.045,-10.5+dx,.315,14+dz);
  const chessLight=mat(0xd9c4a0),chessDark=mat(0x41352a);for(let i=0;i<8;i++)for(let j=0;j<8;j++)box(lobby,(i+j)%2?chessDark:chessLight,.085,.012,.085,-10.5+(i-3.5)*.085,.702,14+(j-3.5)*.085);
  for(let i=0;i<8;i++)for(const j of [0,1,6,7]){const m=j<2?chessLight:chessDark;const x=-10.5+(i-3.5)*.085,z=14+(j-3.5)*.085;cylinder(lobby,m,.025,.018,x,.72,z);cylinder(lobby,m,.013,j===1||j===6?.045:.070,x,.751,z,.023)}
@@ -940,7 +982,7 @@ export function makeAcademy(scene){
  }
  const videoDetails=addVideoDetails(g,colliders,seats,approved.areas,upperColliders,upperSeats,upstairs.upperAreas);
  const lightBudget=createLightBudget(g,scene);
- return {upperColliders,upperSeats,level:0,door,plazaDoor,plazaOpen:false,plazaAngle:0,colliders,seats,circuits,open:false,angle:0,lightBudget,videoDetailStats:{count:videoDetails.count,batch:videoDetails.stats},...approved,...upstairs,...ada,kitchenRoot:kitchen.kitchenRoot,kitchenBatchStats:kitchen.kitchenBatchStats};
+ return {receptionSeat:{x:-.40+ENTRANCE_OFFSET,z:10.49,yaw:0,height:.55},upperColliders,upperSeats,level:0,door,plazaDoor,plazaOpen:false,plazaAngle:0,colliders,seats,circuits,open:false,angle:0,lightBudget,videoDetailStats:{count:videoDetails.count,batch:videoDetails.stats},...approved,...upstairs,...ada,kitchenRoot:kitchen.kitchenRoot,kitchenBatchStats:kitchen.kitchenBatchStats};
 }
 export function doorNearby(state,x,z){return Math.abs(x-ACADEMY_DOOR_X)<1.6&&Math.abs(z)<1.7}
 export function advanceDoor(state,dt){state.angle=T.MathUtils.damp(state.angle,state.open?Math.PI*.53:0,7,dt);state.door.rotation.y=-state.angle;state.plazaAngle=T.MathUtils.damp(state.plazaAngle,state.plazaOpen?Math.PI*.53:0,7,dt);state.plazaDoor.rotation.y=-state.plazaAngle;for(const d of [...(state.interiorDoors||[]),...(state.upperDoors||[])]){d.angle=T.MathUtils.damp(d.angle,d.open?1.5:0,7,dt);d.leaf.rotation.y=-d.angle}}
