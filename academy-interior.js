@@ -114,7 +114,7 @@ const approvedLayout=(function(){
  for(let z of [353,425.4]){D(438,z-15,529,z+15);for(let x of [451,483.5,516]){C(x,z-29,0);C(x,z+29,Math.PI)}}
  // I and J: water station and single workstation at the window, left of long desk.
  water(400,225,0);D(433,213,481,229);C(457,244,Math.PI);P(457,219,Math.PI);
- for(let x of [569,604]){D(x-9,353,x+9,438);for(let dx of [-13,13])B(x+dx-2,349,x+dx+2,442,.47,.085,'white',true)}
+ for(let x of [569,604]){D(x-9,353,x+9,438);for(let dx of [-13,13])B(x+dx-2,349,x+dx+2,442,.42,.085,'white',true,{communalBench:true,face:dx<0?Math.PI/2:-Math.PI/2})}
  // Rear independent workstations and four seats at the long desk.
  D(514,211,686,227);for(let x of [548,595,631,667]){C(x,245,Math.PI);P(x,220,Math.PI)}
  D(876,223,915,235);C(896,255,Math.PI);P(896,228,Math.PI);
@@ -273,7 +273,7 @@ for(const a of data.items){if(a.type==='floor'&&a.z>0||a.type==='door'&&a.z===0|
  if(a.type==='light'){const o=cube(x,y,z,a.kind==='rect'?2.3:.16,.035,a.kind==='rect'?1.1:.16,'warm');roof.push(o);if(a.kind!=='wall'){const p=new T.PointLight(0xffebd2,a.kind==='rect'?11:5,6,1.8);p.position.set(x,y-.13,z);scene.add(p)}}
  if(a.type==='door'){let g=group(x,z,rot);for(let xx of [-.63,.63])cube(xx,1.18,0,.09,2.36,.14,'black',g);cube(0,2.35,0,1.35,.09,.14,'black',g);let leaf=new T.Group();leaf.position.x=.58;g.add(leaf);cube(-.58,1.13,0,1.14,2.26,.055,a.color==='glass'?'glass':'white',leaf);if(a.color==='glass'){cube(-.58,1.35,0,1.06,1.60,.059,'privacy',leaf);for(let xx of [-1.12,-.04])cube(xx,1.13,.02,.08,2.26,.085,'black',leaf);for(let yy of [.06,2.2])cube(-.58,yy,.02,1.14,.12,.085,'black',leaf)}cube(-1.01,1.05,.06,.09,.32,.06,'black',leaf);if(a.t){let p=plaque(a.t,1.1,.19,a.t==='Ada Lovelace'?'wood':'pink');p.position.set(0,2.53,.095);g.add(p)}staticDoorLeaves.push({leaf});if(a.t!=='Staff only')doors.push({x:x+ACADEMY_DOOR_X,z,rot,leaf,open:false,angle:0})}
  if(a.type==='desk'){let g=group(x,z,rot);cube(0,.75,0,w,.065,d,a.col,g);for(let xx of [-w/2+.06,w/2-.06])for(let zz of [-d/2+.06,d/2-.06])cube(xx,.35,zz,.045,.70,.045,'black',g)}
- if(a.type==='chair'){let g=group(x,z,rot);cube(0,.47,0,.49,.10,.46,'charcoal',g);cube(0,.77,-.22,.46,.48,.055,'charcoal',g);for(let xx of [-.25,.25]){cube(xx,.62,-.03,.04,.24,.045,'black',g);cube(xx,.73,.03,.04,.05,.33,'black',g)}cylinder(0,.24,0,.04,.42,'black',g);for(let i=0;i<5;i++){let ang=i*Math.PI*2/5;let b=cube(Math.sin(ang)*.10,.06,Math.cos(ang)*.10,.035,.035,.26,'black',g);b.rotation.y=ang;cylinder(Math.sin(ang)*.23,.035,Math.cos(ang)*.23,.035,.06,'black',g)}}
+ if(a.type==='chair'){let g=group(x,z,rot);cube(0,.39,0,.49,.10,.46,'charcoal',g);cube(0,.69,-.22,.46,.48,.055,'charcoal',g);for(let xx of [-.25,.25]){cube(xx,.54,-.03,.04,.24,.045,'black',g);cube(xx,.65,.03,.04,.05,.33,'black',g)}cylinder(0,.20,0,.04,.34,'black',g);for(let i=0;i<5;i++){let ang=i*Math.PI*2/5;let b=cube(Math.sin(ang)*.10,.06,Math.cos(ang)*.10,.035,.035,.26,'black',g);b.rotation.y=ang;cylinder(Math.sin(ang)*.23,.035,Math.cos(ang)*.23,.035,.06,'black',g)}}
  if(a.type==='pc'){let g=group(x,z,rot);const display=new T.MeshStandardMaterial({color:0x20272c,roughness:.48});cube(0,1.09,-.16,.51,.30,.055,display,g);computers.push({x,z,rot,display,on:false,hint:g.localToWorld(new T.Vector3(0,1.43,-.16))});cube(0,.90,-.16,.04,.18,.05,'black',g);cube(0,.795,-.16,.25,.025,.15,'black',g);cube(0,.79,.10,.32,.025,.12,'black',g)}
  if(a.type==='shelf'){let g=group(x,z,rot),col=a.metal?'black':'wood';cube(0,1.1,-d/2,w,2.2,.045,col,g);for(let xx of [-w/2,w/2])cube(xx,1.1,0,.045,2.2,d,col,g);for(let j=0;j<5;j++){let y=.22+j*.44;cube(0,y,0,w,.045,d,col,g);for(let k=0;k<Math.floor(w/.10)-1;k++){let h=.18+rand()*.15;cube(-w/2+.10+k*.10,y+.025+h/2,0,.067,h,.24,bookMaterials[k%5],g)}}}
  if(a.type==='bags'){let g=group(x,z,rot);cube(0,.98,-.21,1.1,1.96,.055,'charcoal',g);for(let j=0;j<4;j++){cube(0,.12+j*.48,0,1.12,.045,.43,'charcoal',g);cube(.04,.32+j*.48,.025,.33,.34,.25,j%2?'black':'blue',g);cube(.04,.27+j*.48,.17,.25,.10,.07,'black',g)}}
@@ -310,9 +310,9 @@ for(const a of data.items){if(a.type==='floor'&&a.z>0||a.type==='door'&&a.z===0|
    for(let k=1;k<sides-1;k++){indices.push(0,k,k+1);let b=steps*sides;indices.push(b,b+k+1,b+k)}
    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();scene.add(new T.Mesh(geo,material));
   }
-  sweep(sofaFrame,0,.21,1.84,.40);for(let side of [-1,1]){sweep(seatMat,side*.57,.45,.72,.24);sweep(backMat,side*.24,.76,.22,.64)}sweep(soil,0,.91,.30,.12);
-  for(const t of [0,1]){const p=spine.getPointAt(t),d=spine.getTangentAt(t),q=mesh(scene,new T.SphereGeometry(1,24,12),seatMat,p.x,.45,p.z);q.scale.set(.77,.12,.26);q.rotation.y=Math.atan2(-d.z,d.x)+Math.PI/2;const back=mesh(scene,new T.SphereGeometry(1,20,12),backMat,p.x,.76,p.z);back.scale.set(.27,.32,.13);back.rotation.copy(q.rotation)}
-  for(let i=1;i<13;i++){let t=i/13,p=spine.getPointAt(t),d=spine.getTangentAt(t);for(let side of [-1,1]){let m=cube(p.x-d.z*side*.57,.565,p.z+d.x*side*.57,.016,.009,.56,seamMat);m.rotation.y=Math.atan2(d.x,d.z)}}
+  sweep(sofaFrame,0,.21,1.84,.40);for(let side of [-1,1]){sweep(seatMat,side*.57,.415,.72,.17);sweep(backMat,side*.24,.76,.22,.64)}sweep(soil,0,.91,.30,.12);
+  for(const t of [0,1]){const p=spine.getPointAt(t),d=spine.getTangentAt(t),q=mesh(scene,new T.SphereGeometry(1,24,12),seatMat,p.x,.415,p.z);q.scale.set(.77,.085,.26);q.rotation.y=Math.atan2(-d.z,d.x)+Math.PI/2;const back=mesh(scene,new T.SphereGeometry(1,20,12),backMat,p.x,.76,p.z);back.scale.set(.27,.32,.13);back.rotation.copy(q.rotation)}
+  for(let i=1;i<13;i++){let t=i/13,p=spine.getPointAt(t),d=spine.getTangentAt(t);for(let side of [-1,1]){let m=cube(p.x-d.z*side*.57,.498,p.z+d.x*side*.57,.016,.009,.56,seamMat);m.rotation.y=Math.atan2(d.x,d.z)}}
   for(let color of [0x8a9b75,0xa0ae85,0x657f56]){let leaves=new T.InstancedMesh(new T.SphereGeometry(1,6,4),mat(color,.94),100),obj=new T.Object3D();for(let i=0;i<100;i++){let t=rand(),p=spine.getPointAt(t),d=spine.getTangentAt(t),off=(rand()-.5)*.38;obj.position.set(p.x-d.z*off,1.03+rand()*.23,p.z+d.x*off);obj.scale.set(.026+rand()*.035,.15+rand()*.18,.028+rand()*.018);obj.rotation.set((rand()-.5)*1.7,rand()*6.28,(rand()-.5)*1.6);obj.updateMatrix();leaves.setMatrixAt(i,obj.matrix)}leaves.instanceMatrix.needsUpdate=true;leaves.computeBoundingSphere();scene.add(leaves)}
   for(let i=0;i<=42;i++){let p=spine.getPointAt(i/42),edge=Math.min(i,42-i);colliders.push({x:p.x+ACADEMY_DOOR_X,z:p.z,r:Math.min(.86,.66+edge*.08)})}
  }
@@ -325,11 +325,11 @@ for(const a of data.items){if(a.type==='floor'&&a.z>0||a.type==='door'&&a.z===0|
 
  const addSeat=(kind,x,z,yaw,height,computer=null,reach=.72)=>{const dx=Math.sin(yaw),dz=Math.cos(yaw);seats.push({kind,x:x+ACADEMY_DOOR_X,z,height,yaw,computer,approaches:[{x:x+ACADEMY_DOOR_X+dz*reach,z:z-dx*reach},{x:x+ACADEMY_DOOR_X-dz*reach,z:z+dx*reach},{x:x+ACADEMY_DOOR_X-dx*reach,z:z-dz*reach},{x:x+ACADEMY_DOOR_X+dx*reach,z:z+dz*reach}]})};
  for(const a of data.items){
-  if(a.type==='chair'){const face=a.rot||0,fx=Math.sin(face),fz=Math.cos(face);let pc=computers.filter(p=>Math.hypot(p.x-a.x,p.z-a.z)<1.55&&(p.x-a.x)*fx+(p.z-a.z)*fz>.15).sort((p,q)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(q.x-a.x,q.z-a.z))[0];addSeat('chair',a.x,a.z,face,.52,pc||null)}
-  if(a.type==='sofa'){const curve=new T.CatmullRomCurve3(a.points.map(p=>new T.Vector3(p[0],0,p[1])),false,'centripetal');for(let i=1;i<=10;i++){let p=curve.getPointAt(.07+i*.078),d=curve.getTangentAt(.07+i*.078);for(let side of [-1,1]){let nx=-d.z*side,nz=d.x*side;addSeat('sofa',p.x+nx*.82,p.z+nz*.82,Math.atan2(nx,nz),.57,null,.78)}}}
+  if(a.type==='chair'){const face=a.rot||0,fx=Math.sin(face),fz=Math.cos(face);let pc=computers.filter(p=>Math.hypot(p.x-a.x,p.z-a.z)<1.55&&(p.x-a.x)*fx+(p.z-a.z)*fz>.15).sort((p,q)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(q.x-a.x,q.z-a.z))[0];addSeat('chair',a.x,a.z,face,.44,pc||null)}
+  if(a.type==='sofa'){const curve=new T.CatmullRomCurve3(a.points.map(p=>new T.Vector3(p[0],0,p[1])),false,'centripetal');for(let i=1;i<=10;i++){let p=curve.getPointAt(.07+i*.078),d=curve.getTangentAt(.07+i*.078);for(let side of [-1,1]){let nx=-d.z*side,nz=d.x*side;addSeat('sofa',p.x+nx*.59,p.z+nz*.59,Math.atan2(nx,nz),.50,null,.93)}}}
   if(a.type==='box'&&a.c==='olive'&&a.h===.50)for(let dx of [-.42,.42])addSeat('alcove sofa',a.x+dx,a.z-.16,Math.PI,.51,null,.8);
-  if(a.studyBench)for(let dz of [-.48,.48])addSeat('study bench',a.x,a.z+dz,a.face,.455,null,.76);
-  if(a.type==='box'&&a.c==='white'&&a.h===.085&&a.z<STAIR_TOP)for(let dz of [-1,0,1])addSeat('study bench',a.x,a.z+dz,a.x<0?Math.PI/2:-Math.PI/2,.52);
+  if(a.studyBench)for(let dz of [-.48,.48])addSeat('study bench',a.x,a.z+dz,a.face,a.y+a.h/2,null,.76);
+  if(a.communalBench)for(let dz of [-1,0,1])addSeat('study bench',a.x,a.z+dz,a.face,a.y+a.h/2,null,.76);
  }
  for(const c of data.solids)if(c.z<0)colliders.push({...c,x:c.x+ACADEMY_DOOR_X});
  cube(0,4.02,0,1.4,3.08,.22,'ivory');
@@ -450,7 +450,7 @@ for(const a of data.items){const {x,y,z,w,h,d,c,rot=0}=a;
  if(a.type==='pouf'){let g=group(x,z,rot);cylinder(0,.24,0,.39,.48,'yellow',g);cylinder(0,.49,0,.385,.06,'yellow',g)}
  if(a.type==='laptop'){let g=group(x,z,rot+Math.PI);cube(0,.79,0,.32,.025,.25,'charcoal',g);const display=mat(0x20272c,.48);let lid=cube(0,.915,-.11,.32,.245,.022,display,g);computers.push({x,z,rot,display,on:false,hint:g.localToWorld(new T.Vector3(0,1.24,-.11))});lid.rotation.x=-.18;cube(0,.81,.03,.26,.008,.12,'black',g)}
  if(a.type==='desk'){let g=group(x,z,rot);cube(0,.75,0,w,.065,d,a.col,g);for(let xx of [-w/2+.06,w/2-.06])for(let zz of [-d/2+.06,d/2-.06])cube(xx,.35,zz,.045,.70,.045,'black',g)}
- if(a.type==='chair'){let g=group(x,z,rot);cube(0,.47,0,.49,.10,.46,'charcoal',g);cube(0,.77,-.22,.46,.48,.055,'charcoal',g);for(let xx of [-.25,.25]){cube(xx,.62,-.03,.04,.24,.045,'black',g);cube(xx,.73,.03,.04,.05,.33,'black',g)}cylinder(0,.24,0,.04,.42,'black',g);for(let i=0;i<5;i++){let ang=i*Math.PI*2/5;let b=cube(Math.sin(ang)*.10,.06,Math.cos(ang)*.10,.035,.035,.26,'black',g);b.rotation.y=ang;cylinder(Math.sin(ang)*.23,.035,Math.cos(ang)*.23,.035,.06,'black',g)}}
+ if(a.type==='chair'){let g=group(x,z,rot);cube(0,.39,0,.49,.10,.46,'charcoal',g);cube(0,.69,-.22,.46,.48,.055,'charcoal',g);for(let xx of [-.25,.25]){cube(xx,.54,-.03,.04,.24,.045,'black',g);cube(xx,.65,.03,.04,.05,.33,'black',g)}cylinder(0,.20,0,.04,.34,'black',g);for(let i=0;i<5;i++){let ang=i*Math.PI*2/5;let b=cube(Math.sin(ang)*.10,.06,Math.cos(ang)*.10,.035,.035,.26,'black',g);b.rotation.y=ang;cylinder(Math.sin(ang)*.23,.035,Math.cos(ang)*.23,.035,.06,'black',g)}}
  if(a.type==='pc'){let g=group(x,z,rot+Math.PI);const display=mat(0x20272c,.48);cube(0,1.09,-.16,.51,.30,.055,display,g);computers.push({x,z,rot,display,on:false,hint:g.localToWorld(new T.Vector3(0,1.43,-.16))});cube(0,.90,-.16,.04,.18,.05,'black',g);cube(0,.795,-.16,.25,.025,.15,'black',g);cube(0,.79,.10,.32,.025,.12,'black',g)}
  if(a.type==='window'){let g=group(x,z,rot);cube(0,1.5,0,w,2.9,.045,windowMat,g);for(let xx of [-w/2,w/2,0])cube(xx,1.5,.05,.045,2.9,.07,'black',g);cube(0,.13,.05,w,.06,.07,'black',g);cube(0,1.25,.07,w,.055,.065,'black',g);cube(0,1.9,.10,w-.08,1.95,.035,blindMat,g)}
 }
@@ -463,7 +463,7 @@ for(const a of data.items){const {x,y,z,w,h,d,c,rot=0}=a;
   if(a.type!=='chair'&&a.type!=='pouf')continue;
   const x=a.x+STAIR_X,z=a.z+STAIR_TOP,yaw=a.rot||0,dx=Math.sin(yaw),dz=Math.cos(yaw),reach=.72;
   const computer=a.type==='chair'?computers.filter(p=>Math.hypot(p.x-a.x,p.z-a.z)<1.6&&(p.x-a.x)*dx+(p.z-a.z)*dz>.12).sort((p,q)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(q.x-a.x,q.z-a.z))[0]||null:null;
-  upperSeats.push({kind:a.type==='pouf'?'pouf':'chair',x,z,height:a.type==='pouf'?.52:.52,yaw,computer,approaches:[{x:x+dz*reach,z:z-dx*reach},{x:x-dz*reach,z:z+dx*reach},{x:x-dx*reach,z:z-dz*reach},{x:x+dx*reach,z:z+dz*reach}]});
+  upperSeats.push({kind:a.type==='pouf'?'pouf':'chair',x,z,height:a.type==='pouf'?.52:.44,yaw,computer,approaches:[{x:x+dz*reach,z:z-dx*reach},{x:x-dz*reach,z:z+dx*reach},{x:x-dx*reach,z:z-dz*reach},{x:x+dx*reach,z:z+dz*reach}]});
  }
  const upperBatchStats=batchGround(scene,materials,doors,[windowMat,blindMat]);
  return {upperRoot:scene,upperColliders,upperAreas,upperSeats,upperDoors:doors,upperBatchStats};
@@ -844,11 +844,20 @@ export function makeAcademy(scene){
  // Lightweight city beyond the pedestrian boundary: shared textured glass facades,
  // no extra point lights or walkable areas. Existing campus geometry stays unchanged.
  const city=new T.Group();plaza.add(city);
- const road=mat(0x353c44,.96),sidewalk=mat(0xa5a9aa,.92),lane=mat(0xe2dfcc,.85);
- box(city,sidewalk,76,.12,5.2,0,-1.87,37.25);
- box(city,road,76,.12,8.1,0,-1.91,43.9);
- box(city,sidewalk,76,.12,4.4,0,-1.87,50.15);
- for(let x=-34;x<=34;x+=5)box(city,lane,2.5,.012,.085,x,-1.843,43.9);
+ const cityGround=mat(0x777e78,.96),boundary=mat(0x77736d,.90),cap=mat(0x42474a,.83),inset=mat(0x96938b,.92);
+ box(city,cityGround,120,.18,85,0,-1.92,65);
+ // Continuous courtyard wall, 2.5 metres above the existing paving.
+ box(plaza,boundary,22.4,2.5,.26,0,-.55,34.64);
+ box(plaza,cap,22.5,.12,.38,0,.76,34.64);
+ coll(0,34.64,22.4,.26);
+ for(const side of [-1,1]){
+  box(plaza,boundary,.26,2.5,11.9,side*10.94,-.55,28.9);
+  box(plaza,cap,.38,.12,12.0,side*10.94,.76,28.9);
+  coll(side*10.94,28.9,.26,11.9);
+  for(let z of [23.2,27.0,30.8,34.6])box(plaza,inset,.36,2.65,.36,side*10.94,-.475,z);
+ }
+ for(let x=-9.8;x<=10;x+=2.45)box(plaza,inset,.17,2.43,.055,x,-.575,34.485);
+ box(plaza,cap,22.1,.10,.065,0,-1.69,34.46);
  const facadeMats=[];
  for(let style=0;style<4;style++){
   const cv=document.createElement('canvas');cv.width=128;cv.height=256;const ctx=cv.getContext('2d');
@@ -861,18 +870,18 @@ export function makeAcademy(scene){
   facadeMats.push(new T.MeshStandardMaterial({map:tex,roughness:.64,metalness:.08}));
  }
  const roofMat=mat(0x657480,.85);
- for(const [x,z,w,d,h,style] of [[-29,57,9,9,17,0],[-18,56,10,8,23,1],[-6.2,57,10,10,16,2],[5.6,59,9,10,26,3],[17,56,10,9,19,0],[29,59,10,11,29,1],[-38,68,12,11,25,3],[0,71,12,10,30,1],[21,72,12,10,32,2]]){
+ for(const [x,z,w,d,h,style] of [[-29,57,9,9,17,0],[-18,56,10,8,23,1],[-6.2,57,10,10,16,2],[5.6,59,9,10,26,3],[17,56,10,9,19,0],[29,59,10,11,29,1],[-38,68,12,11,25,3],[0,71,12,10,30,1],[21,72,12,10,32,2],[-23,36,9,10,18,1],[23,36,9,10,20,3]]){
   const facade=facadeMats[style];mesh(city,new T.BoxGeometry(w,h,d),[facade,facade,roofMat,roofMat,facade,facade],x,-1.8+h/2,z);
   box(city,roofMat,w+.16,.22,d+.16,x,-1.8+h,z);
  }
  const trunk=mat(0x605142,.95),leaf=mat(0x537b5c,.94),leaf2=mat(0x76916a,.94),canopy=new T.IcosahedronGeometry(1,1);
- for(const x of [-15,-9,9,15,23,-23]){
-  cylinder(city,trunk,.095,2,x,-.8,37);
-  const crown=mesh(city,canopy,leaf,x,.65,37);crown.scale.set(.85,1.15,.82);
-  const crown2=mesh(city,canopy,leaf2,x+.36,.36,37+.12);crown2.scale.set(.68,.78,.66);
+ for(const x of [-19,-10,-5,5,10,19]){
+  cylinder(city,trunk,.095,3.2,x,-.2,39);
+  const crown=mesh(city,canopy,leaf,x,2.0,39);crown.scale.set(1.1,1.65,1.05);
+  const crown2=mesh(city,canopy,leaf2,x+.36,1.7,39+.12);crown2.scale.set(.68,.78,.66);
  }
  // 50 cm outdoor cigarette receptacle, beside the entrance rather than in its path.
- const ashX=1.55,ashZ=24.35,ashMetal=mat(0x525d64,.4,.7),ashTop=mat(0x252b2f,.75,.25);
+ const ashX=1.55,ashZ=33.94,ashMetal=mat(0x525d64,.4,.7),ashTop=mat(0x252b2f,.75,.25);
  cylinder(plaza,ashMetal,.145,.45,ashX,-1.575,ashZ,.13);
  cylinder(plaza,ashMetal,.16,.04,ashX,-1.78,ashZ);
  cylinder(plaza,ashTop,.13,.045,ashX,-1.3275,ashZ);
@@ -916,16 +925,16 @@ export function makeAcademy(scene){
  box(lobby,steel,.43,.30,.05,-.40,1.22,11.0);box(lobby,steel,.05,.14,.12,-.40,1.10,11.0);
  box(lobby,steel,.29,.018,.11,-.40,1.082,10.78);
  // Stationary staff chair; deliberately not registered as a player seat.
- box(lobby,matBlack,.46,.09,.44,-.40,.505,10.49);box(lobby,matBlack,.43,.43,.065,-.40,.78,10.28);
- cylinder(lobby,steel,.045,.44,-.40,.245,10.49);cylinder(lobby,steel,.22,.055,-.40,.07,10.49);
- coll(-.40,10.49,.46,.44);
+ box(lobby,matBlack,.46,.09,.44,-.02,.635,10.49);box(lobby,matBlack,.43,.43,.065,-.02,.91,10.28);
+ cylinder(lobby,steel,.045,.57,-.02,.31,10.49);cylinder(lobby,steel,.22,.055,-.02,.07,10.49);
+ coll(-.02,10.49,.46,.44);
  box(lobby,gold,1.05,4.15,.055,0,2.20,10.15);
  for(const x of [-.54,.54])box(lobby,warm,.022,4.13,.025,x,2.20,10.20);
  // Deep left waiting area, with sofas and a chess table.
  const wingFloor=mesh(lobby,new T.PlaneGeometry(9.0,8),marble,-9.90,.002,14);wingFloor.rotation.x=-Math.PI/2;
  box(lobby,lobbyWall,.20,4.4,8,-14.50,2.2,14);box(lobby,lobbyWall,9.0,4.4,.20,-9.90,2.2,10);box(lobby,lobbyWall,9.0,4.4,.20,-9.90,2.2,18);box(lobby,anthracite,9.0,.15,8,-9.90,4.45,14);
  // Remove the original left boundary to join the lounge to the reception.
- function loungeSofa(x,z,face){const q=new T.Group();q.position.set(x,0,z);q.rotation.y=face;lobby.add(q);box(q,cream,2.45,.34,.75,0,.22,0);box(q,cream,2.45,.14,.80,0,.46,0);box(q,cream,2.45,.62,.16,0,.70,-.35);for(const dx of [-1.13,1.13])box(q,cream,.18,.38,.78,dx,.61,0);const rotated=Math.abs(Math.sin(face))>.5;coll(x,z,rotated?.80:2.45,rotated?2.45:.80);for(const dx of [-.65,0,.65]){const fx=Math.sin(face),fz=Math.cos(face),sx=x+Math.cos(face)*dx+fx*.24,sz=z-Math.sin(face)*dx+fz*.24;seats.push({kind:'lobby sofa',x:sx,z:sz,height:.53,yaw:face,approaches:[{x:sx+fx*.70,z:sz+fz*.70}]})}}
+ function loungeSofa(x,z,face){const q=new T.Group();q.position.set(x,0,z);q.rotation.y=face;lobby.add(q);box(q,cream,2.45,.34,.75,0,.22,0);box(q,cream,2.45,.14,.80,0,.46,0);box(q,cream,2.45,.62,.16,0,.70,-.35);for(const dx of [-1.13,1.13])box(q,cream,.18,.38,.78,dx,.61,0);const rotated=Math.abs(Math.sin(face))>.5;coll(x,z,rotated?.80:2.45,rotated?2.45:.80);for(const dx of [-.65,0,.65]){const fx=Math.sin(face),fz=Math.cos(face),sx=x+Math.cos(face)*dx+fx*.07,sz=z-Math.sin(face)*dx+fz*.07;seats.push({kind:'lobby sofa',x:sx,z:sz,height:.53,yaw:face,approaches:[{x:sx+fx*.70,z:sz+fz*.70}]})}}
  loungeSofa(-13.2,14,Math.PI/2);loungeSofa(-10.5,11.0,0);loungeSofa(-10.5,17.0,Math.PI);
  box(lobby,marble,.95,.07,.95,-10.5,.66,14);for(const dx of [-.38,.38])for(const dz of [-.38,.38])box(lobby,steel,.045,.63,.045,-10.5+dx,.315,14+dz);
  const chessLight=mat(0xd9c4a0),chessDark=mat(0x41352a);for(let i=0;i<8;i++)for(let j=0;j<8;j++)box(lobby,(i+j)%2?chessDark:chessLight,.085,.012,.085,-10.5+(i-3.5)*.085,.702,14+(j-3.5)*.085);
@@ -982,7 +991,7 @@ export function makeAcademy(scene){
  }
  const videoDetails=addVideoDetails(g,colliders,seats,approved.areas,upperColliders,upperSeats,upstairs.upperAreas);
  const lightBudget=createLightBudget(g,scene);
- return {receptionSeat:{x:-.40+ENTRANCE_OFFSET,z:10.49,yaw:0,height:.55},upperColliders,upperSeats,level:0,door,plazaDoor,plazaOpen:false,plazaAngle:0,colliders,seats,circuits,open:false,angle:0,lightBudget,videoDetailStats:{count:videoDetails.count,batch:videoDetails.stats},...approved,...upstairs,...ada,kitchenRoot:kitchen.kitchenRoot,kitchenBatchStats:kitchen.kitchenBatchStats};
+ return {receptionSeat:{x:-.02+ENTRANCE_OFFSET,z:10.49,yaw:.0,height:.68},upperColliders,upperSeats,level:0,door,plazaDoor,plazaOpen:false,plazaAngle:0,colliders,seats,circuits,open:false,angle:0,lightBudget,videoDetailStats:{count:videoDetails.count,batch:videoDetails.stats},...approved,...upstairs,...ada,kitchenRoot:kitchen.kitchenRoot,kitchenBatchStats:kitchen.kitchenBatchStats};
 }
 export function doorNearby(state,x,z){return Math.abs(x-ACADEMY_DOOR_X)<1.6&&Math.abs(z)<1.7}
 export function advanceDoor(state,dt){state.angle=T.MathUtils.damp(state.angle,state.open?Math.PI*.53:0,7,dt);state.door.rotation.y=-state.angle;state.plazaAngle=T.MathUtils.damp(state.plazaAngle,state.plazaOpen?Math.PI*.53:0,7,dt);state.plazaDoor.rotation.y=-state.plazaAngle;for(const d of [...(state.interiorDoors||[]),...(state.upperDoors||[])]){d.angle=T.MathUtils.damp(d.angle,d.open?1.5:0,7,dt);d.leaf.rotation.y=-d.angle}}

@@ -31,6 +31,18 @@ export function createHumanoidMotion(root){
  const cape=root.getObjectByName('RoyalCape');
  const parentQ=new T.Quaternion(),q=new T.Quaternion(),v=V(),rootQ=new T.Quaternion(),axis=V(1,0,0);
  function aim(b,childDir,target){b.parent.getWorldQuaternion(parentQ).invert();v.copy(target).applyQuaternion(rootQ).applyQuaternion(parentQ).normalize();q.setFromUnitVectors(childDir.clone().applyQuaternion(rest.get(b).q),v);b.quaternion.copy(q).multiply(rest.get(b).q);b.updateWorldMatrix(false,true)}
+ // Align a joint using its actual current child direction in world space.
+// This is robust to imported skeleton basis, scaled pivots and bind rotations.
+ function aimChild(b,child,target){
+  b.updateWorldMatrix(true,true);
+  const from=child.getWorldPosition(V()).sub(b.getWorldPosition(V())).normalize();
+  const to=target.clone().applyQuaternion(rootQ).normalize();
+  if(from.lengthSq()<.5||to.lengthSq()<.5)return;
+  const delta=new T.Quaternion().setFromUnitVectors(from,to);
+  const parent=b.parent.getWorldQuaternion(new T.Quaternion()).invert();
+  b.quaternion.copy(parent.multiply(delta).multiply(b.getWorldQuaternion(new T.Quaternion())));
+  b.updateWorldMatrix(false,true);
+ }
  function orient(b,angle){if(!b)return;b.parent.getWorldQuaternion(parentQ).invert();q.setFromAxisAngle(axis,angle);b.quaternion.copy(parentQ).multiply(rootQ).multiply(q).multiply(rest.get(b).world);b.updateWorldMatrix(false,true)}
  function update(dt,speed=0){
   clock+=dt;if(waveTime>=0){waveTime+=dt;if(waveTime>2.2)waveTime=-1}if(clock>blinkAt+.19)blinkAt=clock+2.4+Math.random()*2.4;blink(clock<blinkAt?0:Math.sin(Math.PI*clamp((clock-blinkAt)/.19,0,1))*.96);gaitSpeed=T.MathUtils.damp(gaitSpeed,Math.max(0,speed),14,dt);let running=clamp((gaitSpeed-1.4)/2.0,0,1);blend=T.MathUtils.damp(blend,clamp(gaitSpeed/.65,0,1),12,dt);
@@ -39,29 +51,46 @@ export function createHumanoidMotion(root){
   for(let b of bones){let r=rest.get(b);b.quaternion.copy(r.q);b.position.copy(r.p)}
   root.updateWorldMatrix(true,true);
   const bob=(.017*Math.cos(phase*Math.PI*4)-.035-running*.018)*blend+.003*Math.sin(clock*2.2)*(1-blend);
-  const h=hp.clone().add(V(.018*Math.sin(phase*2*Math.PI)*blend,bob,0));h.y=T.MathUtils.lerp(h.y,seatHeight+pelvisDepth,seatWeight);h.z-=.055*ratio*seatWeight;h.z+=running*.035*blend*(1-seatWeight);hips.position.copy(hips.parent.worldToLocal(root.localToWorld(h)));hips.updateWorldMatrix(false,true);
+  const h=hp.clone().add(V(.018*Math.sin(phase*2*Math.PI)*blend,bob,0));h.y=T.MathUtils.lerp(h.y,seatHeight+pelvisDepth,seatWeight);h.x=T.MathUtils.lerp(h.x,0,seatWeight);h.z=T.MathUtils.lerp(h.z,-.045*ratio,seatWeight);h.z+=running*.035*blend*(1-seatWeight);hips.position.copy(hips.parent.worldToLocal(root.localToWorld(h)));hips.updateWorldMatrix(false,true);
   if(chest){orient(chest,T.MathUtils.lerp(.025+running*.09+Math.sin(phase*2*Math.PI)*.026*blend,.035,seatWeight));const twist=new T.Quaternion().setFromAxisAngle(V(0,1,0),Math.sin(phase*2*Math.PI)*.065*blend*(1-seatWeight));chest.quaternion.premultiply(chest.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(rootQ).multiply(twist).multiply(rootQ.clone().invert()).multiply(chest.parent.getWorldQuaternion(new T.Quaternion())));chest.updateWorldMatrix(false,true)}
   if(head){lookYaw=T.MathUtils.damp(lookYaw,targetLookYaw,9,dt);lookPitch=T.MathUtils.damp(lookPitch,targetLookPitch,9,dt);const neck=find('Neck');if(neck){const delta=new T.Quaternion().setFromEuler(new T.Euler(lookPitch*.24,lookYaw*.24,0,'YXZ'));neck.parent.getWorldQuaternion(parentQ).invert();neck.quaternion.copy(parentQ).multiply(rootQ).multiply(delta).multiply(rest.get(neck).world);neck.updateWorldMatrix(false,true)}const delta=new T.Quaternion().setFromEuler(new T.Euler(lookPitch+(-.012+Math.sin(clock*1.4)*.012)*(1-seatWeight),lookYaw,-lookYaw*.07,'YXZ'));head.parent.getWorldQuaternion(parentQ).invert();head.quaternion.copy(parentQ).multiply(rootQ).multiply(delta).multiply(rest.get(head).world);head.updateWorldMatrix(false,true)}
   for(let i=0;i<legs.length;i++){
    let l=legs[i],t=(phase+i*.5)%1,stance=.63-running*.19,travel=stride*stance*.5;
    let z,y;if(t<stance){z=travel*(1-2*t/stance);y=0}else{let f=(t-stance)/(1-stance),smooth=f*f*(3-2*f);z=travel*(2*smooth-1);y=Math.pow(Math.sin(Math.PI*f),1.25)*(.09+running*.11)}
-   let ankle=l.ankle.clone().add(V(0,y*blend,z*blend));const seated=l.ankle.clone();seated.x=hp.x+l.side*clamp(Math.abs(l.hipOffset.x)+.035,.075,.18);const seatedHipY=seatHeight+pelvisDepth+l.hipOffset.y;
-   const ankleFloor=l.ankle.y+.006;
-   // Keep feet flat and knees forward, even when chair/sofa heights differ.
-   const drop=clamp(seatedHipY-ankleFloor-l.b*.97,.018,l.a*.72);
-   const thighForward=Math.sqrt(Math.max(.001,l.a*l.a-drop*drop));
-   seated.z=hp.z-.055*ratio+l.hipOffset.z+thighForward+.015;
-   seated.y=Math.max(ankleFloor,seatedHipY-drop-l.b*.998);ankle.lerp(seated,seatWeight);ankle.y+=airWeight*.10;ankle.z+=airWeight*.045*(i===0?1:-1);if(terrain&&seatWeight<.01&&airWeight<.01){const foot=root.localToWorld(ankle.clone());const base=terrain(foot.x,foot.z);if(Number.isFinite(base))ankle.y+=clamp(base-root.position.y,-.38,.38)}let hip=local(l.upper),delta=ankle.clone().sub(hip),dist=clamp(delta.length(),Math.abs(l.a-l.b)+.001,l.a+l.b-.001),dir=delta.normalize();
+   let ankle=l.ankle.clone().add(V(0,y*blend,z*blend));ankle.y+=airWeight*.10;ankle.z+=airWeight*.045*(i===0?1:-1);if(terrain&&seatWeight<.01&&airWeight<.01){const foot=root.localToWorld(ankle.clone());const base=terrain(foot.x,foot.z);if(Number.isFinite(base))ankle.y+=clamp(base-root.position.y,-.38,.38)}let hip=local(l.upper),delta=ankle.clone().sub(hip),dist=clamp(delta.length(),Math.abs(l.a-l.b)+.001,l.a+l.b-.001),dir=delta.normalize();
    let bend=V(0,0,1).addScaledVector(dir,-dir.z).normalize();if(bend.lengthSq()<.01)bend.set(0,1,0);
    let along=(l.a*l.a-l.b*l.b+dist*dist)/(2*dist),height=Math.sqrt(Math.max(0,l.a*l.a-along*along)),knee=hip.clone().addScaledVector(dir,along).addScaledVector(bend,height);
    ankle=hip.clone().addScaledVector(dir,dist);
-   aim(l.upper,l.upperDir,knee.clone().sub(hip));aim(l.lower,l.lowerDir,ankle.clone().sub(knee));orient(l.foot,(t<stance?-.06*Math.sin(t/stance*Math.PI):.19*Math.sin((t-stance)/(1-stance)*Math.PI))*blend*(1-seatWeight));
+   aim(l.upper,l.upperDir,knee.clone().sub(hip));aim(l.lower,l.lowerDir,ankle.clone().sub(knee));
+   if(seatWeight>0){
+    // Measure the actual femur and shin; aim the knee forward first, then the
+    // shin down. Blend the two poses separately so knees cannot straighten
+    // through the seat during the sitting animation.
+    const walkUpper=l.upper.quaternion.clone(),walkLower=l.lower.quaternion.clone();
+    const seatHipY=seatHeight+pelvisDepth+l.hipOffset.y;
+    const ankleFloor=l.ankle.y+.006;
+    const footSupport=seatHeight>.65?Math.min(.30,seatHeight-.45):0;
+    const targetAnkleY=ankleFloor+footSupport;
+    const desiredDrop=clamp(seatHipY-targetAnkleY-l.b*.98,.015,l.a*.65);
+    const out=l.side*Math.min(.025,l.a*.07);
+    const forward=Math.sqrt(Math.max(.001,l.a*l.a-desiredDrop*desiredDrop-out*out));
+    aimChild(l.upper,l.lower,V(out,-desiredDrop,forward));
+    const sitUpper=l.upper.quaternion.clone();
+    const down=clamp(seatHipY-desiredDrop-targetAnkleY,l.b*.70,l.b);
+    const shinZ=Math.sqrt(Math.max(0,l.b*l.b-down*down));
+    aimChild(l.lower,l.foot,V(0,-down,-Math.min(shinZ,.12)));
+    const sitLower=l.lower.quaternion.clone();
+    l.upper.quaternion.copy(walkUpper).slerp(sitUpper,seatWeight);
+    l.lower.quaternion.copy(walkLower).slerp(sitLower,seatWeight);
+    l.upper.updateWorldMatrix(false,true);
+   }
+   orient(l.foot,(t<stance?-.06*Math.sin(t/stance*Math.PI):.19*Math.sin((t-stance)/(1-stance)*Math.PI))*blend*(1-seatWeight));
    // Arms hang at the sides, with a restrained opposing swing and relaxed elbows.
    const swing=-Math.cos(t*2*Math.PI)*(.24+running*.40)*blend*(1-seatWeight);
    const elbowFlex=.13+running*.87;
    const outward=.19+running*.055;
-   aim(l.arm,l.armDir,V(l.side*outward,-1,swing).lerp(V(l.side*.10,-.96,.25),seatWeight).lerp(V(l.side*.27,-.85,.25),airWeight));
-   aim(l.elbow,l.elbowDir,V(l.side*.13,-1,swing+elbowFlex).lerp(V(-l.side*.13,-.30,.95),seatWeight).lerp(V(l.side*.13,-.45,.9),airWeight));
+   aim(l.arm,l.armDir,V(l.side*outward,-1,swing).lerp(V(l.side*.06,-1,.12),seatWeight).lerp(V(l.side*.27,-.85,.25),airWeight));
+   aim(l.elbow,l.elbowDir,V(l.side*.13,-1,swing+elbowFlex).lerp(V(-l.side*.20,-.18,.98),seatWeight).lerp(V(l.side*.13,-.45,.9),airWeight));
    // Keep the relaxed wrist aligned with its parent instead of forcing the bind-pose world rotation.
    l.hand.quaternion.copy(rest.get(l.hand).q);l.hand.updateWorldMatrix(false,true);
    // Keep the elbow and wrist outside the torso with a minimum lateral clearance.
