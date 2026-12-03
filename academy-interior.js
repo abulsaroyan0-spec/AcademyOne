@@ -130,7 +130,10 @@ const approvedLayout=(function(){
  // carpet rectangles are slightly offset relative to the desks in the source.
  B(725,335,809,516,.012,.024,'charcoal');B(809,335,927,516,.012,.024,'charcoal');
  W(646,312,646,478);G(736,312,736,478);
- B(641,477,828,490,.55,1.10,'charcoal',true);B(641,477,828,490,1.14,.075,'wood');
+ B(641,477,828,478,.55,1.10,'charcoal',true);B(641,477,828,490,1.14,.075,'wood');
+ for(let x of [642,673,704,735,766,797,827])B(x-.65,478,x+.65,490,.55,1.10,'wood',true);
+ for(let y of [.10,.52,.88])B(641,478,828,490,y,.045,'wood');
+ B(641,478,828,490,.025,.05,'charcoal',true);
  for(let x=650;x<828;x+=18){B(x-1,485,x+1,490,.55,1.10,'wood');B(x,490,x+12,495,.38+(Math.round(x/18)%3)*.18,.045,'wood')}
  B(797,478,807,486,1.37,.40,'old');B(798,486,806,487,1.38,.24,'black');
  for(let x of [692,781]){D(x-13,327,x+13,444);B(x-1,329,x+1,442,.95,.32,'charcoal');for(let z of [341,372,402,429])for(let side of [-1,1]){C(x+side*23,z,-side*Math.PI/2);P(x+side*7,z,-side*Math.PI/2)}}
@@ -810,7 +813,27 @@ function buildKitchen(parent,colliders,seats){
   const headset=(g,x,y,z)=>{for(let side of [-1,1]){let o=b(g,'black',.045,.045,.07,x+side*.065,y+.028,z);o.rotation.y=side*.12}
    for(let i=0;i<9;i++){let a=i*Math.PI/8;b(g,'black',.023,.018,.025,x+Math.cos(a)*.064,y+.037,z+Math.sin(a)*.071)}};
   const closedLaptop=(g,x,y,z)=>{b(g,'grey',.30,.024,.22,x,y+.012,z);b(g,'black',.29,.004,.21,x,y+.026,z);b(g,'white',.025,.004,.025,x,y+.03,z)};
-  const printer=(g,x,y,z)=>{b(g,'white',.42,.24,.35,x,y+.12,z);b(g,'grey',.39,.045,.32,x,y+.264,z);b(g,'black',.34,.035,.02,x,y+.16,z+.18);b(g,'paper',.21,.01,.24,x,y+.29,z-.035);b(g,'black',.085,.018,.06,x+.13,y+.292,z+.10);b(g,'green',.014,.004,.014,x+.15,y+.303,z+.10)};
+  // Reference workstation: preserve desk footprint and interactive PC.
+ {const g=ground(788,429,0,-Math.PI/2);
+  // White monitor riser, open cubby, laptop stand and closed laptop.
+  b(g,'white',.38,.025,.19,0,.965,-.16);for(const x of [-.177,.177])b(g,'white',.025,.17,.19,x,.872,-.16);
+  b(g,'white',.38,.022,.19,0,.794,-.16);
+  b(g,'steel',.29,.014,.22,0,.815,.20);const lap=b(g,'grey',.32,.025,.23,0,.856,.20);lap.rotation.x=-.18;
+  b(g,'black',.30,.008,.21,0,.84,.20);
+  // Tissue box and humidifier sit along the desk length.
+  b(g,'cream',.15,.095,.10,.36,.83,-.02);let tissue=b(g,'paper',.075,.008,.045,.36,.884,-.02);tissue.rotation.z=.34;
+  cy(g,'white',.073,.26,.52,.912,-.02);cy(g,'grey',.045,.006,.52,1.045,-.02);b(g,'grey',.012,.004,.085,.52,1.048,-.02);
+  b(g,'black',.075,.018,.045,-.27,.794,.19);
+  const cord=new T.QuadraticBezierCurve3(new T.Vector3(-.27,.81,.19),new T.Vector3(-.37,.80,.05),new T.Vector3(-.12,.81,-.12));g.add(new T.Mesh(new T.TubeGeometry(cord,12,.003,4,false),materials.black));
+  // Tiny decorative figures on riser; no interaction.
+  for(let i=0;i<4;i++){const x=-.13+i*.085;cy(g,['black','green','pink','blue'][i],.018,.045,x,1.002,-.10);const head=mesh(g,new T.SphereGeometry(.019,6,4),materials.cream,x,1.039,-.10);count++;}
+  b(g,'blue',.11,.02,.07,.10,.81,-.16);
+ }
+ // Other workstations: compact folding laptop stands and notebooks.
+ for(const z of [341,372,402]){const g=ground(788,z,0,-Math.PI/2);for(const x of [-.095,.095]){let leg=b(g,'steel',.018,.11,.018,x,.84,.17);leg.rotation.x=.65;let cross=b(g,'black',.018,.11,.018,x,.84,.17);cross.rotation.x=-.65;}b(g,'black',.24,.012,.025,0,.89,.17);book(g,.30,.783,.16,'blue');}
+ // Rear storage: folders, books and paper stacks visible from desk side.
+ for(let x of [657,688,719,750,781,812]){let g=ground(x,483);for(let j=0;j<2;j++){paper(g,-.14,.55+j*.36,0,4);book(g,.14,.55+j*.36,0,j?'blue':'pink')}}
+ const printer=(g,x,y,z)=>{b(g,'white',.42,.24,.35,x,y+.12,z);b(g,'grey',.39,.045,.32,x,y+.264,z);b(g,'black',.34,.035,.02,x,y+.16,z+.18);b(g,'paper',.21,.01,.24,x,y+.29,z-.035);b(g,'black',.085,.018,.06,x+.13,y+.292,z+.10);b(g,'green',.014,.004,.014,x+.15,y+.303,z+.10)};
   for(const [layout,ox,oy,oz] of [[approvedLayout,ACADEMY_DOOR_X,0,0],[upperLayout,STAIR_X,2.96,STAIR_TOP]]){
    const devices=layout.items.filter(a=>a.type==='pc'||a.type==='laptop'),desks=layout.items.filter(a=>a.type==='desk');
    for(const [i,d] of desks.entries()){

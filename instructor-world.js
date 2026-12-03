@@ -158,7 +158,7 @@ export function makeInstructorWorld({scene,academy,loader,fit,walkable,stairs,al
    n.u.quaternion.copy(n.upperRest).slerp(u,weight);n.f.quaternion.copy(n.lowerRest).slerp(f,weight);n.hand.quaternion.copy(n.handRest).slerp(h,weight);n.root.updateMatrixWorld(true);
    const grip=n.finger?local(n.finger):local(n.hand).add(new THREE.Vector3(0,-.055,.02));
    n.cigarette.position.copy(grip).add(new THREE.Vector3(0,0,.016));
-   const axis=new THREE.Vector3(0,-1,0).lerp(new THREE.Vector3(-sign*.42,.15,-.9).normalize(),weight).normalize();
+   const axis=new THREE.Vector3(0,-1,0).lerp(new THREE.Vector3(sign*.42,-.15,.9).normalize(),weight).normalize();
    n.cigarette.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),axis);
    if(t>=1.75&&t<2.4&&Math.floor(t*12)!==Math.floor(n.last*12)){const q=n.particles.find(q=>q.age>2);if(q){q.age=0;q.origin.copy(n.root.localToWorld(mouth.clone()));q.p.visible=true}}
    n.last=t;
