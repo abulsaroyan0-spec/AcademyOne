@@ -209,13 +209,5 @@
       "license": "CC0-1.0",
       "source": "https://quaternius.com/packs/ultimatemodularwomen.html"
     }
-  },
-  {
-    "id": "space-panda",
-    "gender": "mascot",
-    "name": "Space Panda",
-    "theme": "Adventure",
-    "symbol": "🐼",
-    "color": "#a79bd5"
   }
 ]
