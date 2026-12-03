@@ -17,7 +17,7 @@ export function createHumanoidMotion(root){
  // Use conservative hip cushion clearance; do not derive it from dangling clothes or legs.
  if(samples.length){samples.sort((a,b)=>a-b);pelvisDepth=clamp(samples[Math.floor(samples.length*.45)]*.8,.075*ratio,.125*ratio)}
 
- for(let l of legs){l.ankle=local(l.foot);l.a=local(l.upper).distanceTo(local(l.lower));l.b=local(l.lower).distanceTo(l.ankle);l.hipOffset=local(l.upper).sub(hp);l.side=Math.sign(local(l.arm).x-hp.x)||Math.sign(local(l.upper).x-hp.x)||1;l.upperDir=l.lower.position.clone().normalize();l.lowerDir=l.foot.position.clone().normalize();l.armDir=l.elbow.position.clone().normalize();l.elbowDir=l.hand.position.clone().normalize()}
+ for(let l of legs){l.ankle=local(l.foot);l.a=local(l.upper).distanceTo(local(l.lower));l.b=local(l.lower).distanceTo(l.ankle);l.hipOffset=local(l.upper).sub(hp);l.followsHips=false;for(let p=l.upper.parent;p;p=p.parent){if(p===hips){l.followsHips=true;break}}l.side=Math.sign(local(l.arm).x-hp.x)||Math.sign(local(l.upper).x-hp.x)||1;l.upperDir=l.lower.position.clone().normalize();l.lowerDir=l.foot.position.clone().normalize();l.armDir=l.elbow.position.clone().normalize();l.elbowDir=l.hand.position.clone().normalize()}
  if(legs.some(l=>l.a<.05||l.b<.05))return null;
  let phase=0,blend=0,clock=0,gaitSpeed=0,waveTime=-1,reach=null,blinkAt=2.6,seatWeight=0,seatHeight=.55,airWeight=0,terrain=null,lookYaw=0,lookPitch=0,targetLookYaw=0,targetLookPitch=0;
  // The modular models use separate eye meshes. Compress only eye geometry visually during a blink.
@@ -51,7 +51,14 @@ export function createHumanoidMotion(root){
   for(let b of bones){let r=rest.get(b);b.quaternion.copy(r.q);b.position.copy(r.p)}
   root.updateWorldMatrix(true,true);
   const bob=(.017*Math.cos(phase*Math.PI*4)-.035-running*.018)*blend+.003*Math.sin(clock*2.2)*(1-blend);
-  const h=hp.clone().add(V(.018*Math.sin(phase*2*Math.PI)*blend,bob,0));h.y=T.MathUtils.lerp(h.y,seatHeight+pelvisDepth,seatWeight);h.x=T.MathUtils.lerp(h.x,0,seatWeight);h.z=T.MathUtils.lerp(h.z,-.045*ratio,seatWeight);h.z+=running*.035*blend*(1-seatWeight);hips.position.copy(hips.parent.worldToLocal(root.localToWorld(h)));hips.updateWorldMatrix(false,true);
+  const h=hp.clone().add(V(.018*Math.sin(phase*2*Math.PI)*blend,bob,0));h.y=T.MathUtils.lerp(h.y,seatHeight+pelvisDepth,seatWeight);h.x=T.MathUtils.lerp(h.x,0,seatWeight);h.z=T.MathUtils.lerp(h.z,-.045*ratio,seatWeight);h.z+=running*.035*blend*(1-seatWeight);hips.position.copy(hips.parent.worldToLocal(root.localToWorld(h.clone())));hips.updateWorldMatrix(false,true);
+  // Female Quaternius rigs attach the UpperLeg bones to Root, not Hips.
+  // Move these sockets with the pelvis without changing skin bind matrices.
+  // Other rigs inherit the translation and must not be moved twice.
+  for(const l of legs)if(!l.followsHips){
+   l.upper.position.copy(l.upper.parent.worldToLocal(root.localToWorld(h.clone().add(l.hipOffset))));
+   l.upper.updateWorldMatrix(false,true);
+  }
   if(chest){orient(chest,T.MathUtils.lerp(.025+running*.09+Math.sin(phase*2*Math.PI)*.026*blend,.035,seatWeight));const twist=new T.Quaternion().setFromAxisAngle(V(0,1,0),Math.sin(phase*2*Math.PI)*.065*blend*(1-seatWeight));chest.quaternion.premultiply(chest.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(rootQ).multiply(twist).multiply(rootQ.clone().invert()).multiply(chest.parent.getWorldQuaternion(new T.Quaternion())));chest.updateWorldMatrix(false,true)}
   if(head){lookYaw=T.MathUtils.damp(lookYaw,targetLookYaw,9,dt);lookPitch=T.MathUtils.damp(lookPitch,targetLookPitch,9,dt);const neck=find('Neck');if(neck){const delta=new T.Quaternion().setFromEuler(new T.Euler(lookPitch*.24,lookYaw*.24,0,'YXZ'));neck.parent.getWorldQuaternion(parentQ).invert();neck.quaternion.copy(parentQ).multiply(rootQ).multiply(delta).multiply(rest.get(neck).world);neck.updateWorldMatrix(false,true)}const delta=new T.Quaternion().setFromEuler(new T.Euler(lookPitch+(-.012+Math.sin(clock*1.4)*.012)*(1-seatWeight),lookYaw,-lookYaw*.07,'YXZ'));head.parent.getWorldQuaternion(parentQ).invert();head.quaternion.copy(parentQ).multiply(rootQ).multiply(delta).multiply(rest.get(head).world);head.updateWorldMatrix(false,true)}
   for(let i=0;i<legs.length;i++){
@@ -76,9 +83,9 @@ export function createHumanoidMotion(root){
     const forward=Math.sqrt(Math.max(.001,l.a*l.a-desiredDrop*desiredDrop-out*out));
     aimChild(l.upper,l.lower,V(out,-desiredDrop,forward));
     const sitUpper=l.upper.quaternion.clone();
-    const down=clamp(seatHipY-desiredDrop-targetAnkleY,l.b*.70,l.b);
+    const down=clamp(seatHipY-desiredDrop-targetAnkleY,.01,l.b);
     const shinZ=Math.sqrt(Math.max(0,l.b*l.b-down*down));
-    aimChild(l.lower,l.foot,V(0,-down,-Math.min(shinZ,.12)));
+    aimChild(l.lower,l.foot,V(0,-down,shinZ));
     const sitLower=l.lower.quaternion.clone();
     l.upper.quaternion.copy(walkUpper).slerp(sitUpper,seatWeight);
     l.lower.quaternion.copy(walkLower).slerp(sitLower,seatWeight);
