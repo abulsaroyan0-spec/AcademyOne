@@ -41,7 +41,7 @@ async function guestApi(path,data){
   if(awarded){guestData.progress={xp:current.xp+40,coins:current.coins+20,streak:current.streak+1,completed:current.completed+1,lastDay:day};saveGuest()}
   return {...result,awarded,progress:guestProgress(day)}
  }
- if(path==='instructors')throw Error('AI instructor conversations are temporarily unavailable in guest preview. You can still explore the campus.');
+ if(path==='instructors')return networkApi(path,data);
  throw Error('This action is not available in guest preview.')
 }
 async function api(path,data){return guestMode?guestApi(path,data):networkApi(path,data)}
